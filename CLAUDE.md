@@ -5,6 +5,7 @@ PWA de fiche de personnage et de carnet de campagne pour Donjons & Dragons (règ
 ## Périmètre
 
 - Création de n'importe quel personnage (12 classes et leurs sous-classes, 10 espèces, 16 historiques, dons), niveaux 1 à 20.
+- Création par défaut = une fiche à remplir (`src/composants/FormulaireFiche.tsx`, aussi pour « Modifier la fiche ») : l'utilisateur recopie sa fiche papier. Les valeurs recopiées (`Personnage.fiche` : caracs finales, PV max, compétences, expertises) font foi sur les calculs ; les choix de carac/compétence correspondants ne sont plus demandés. La création guidée pas à pas reste accessible.
 - Écrans : Perso, Combat, Sorts (lanceurs), Sac, Carnet, Règles (encyclopédie : règles, états, sorts, dons, équipement…). Plusieurs personnages.
 - Les combats et les dés se jouent en vrai : pas de lanceur de dés. L'app suit les ressources, les cases d'action du tour et les effets en cours.
 - Personnage de l'utilisateur : Nain Moine Fermier, Credo de la Paume (test de référence `src/test/pack.ts`).

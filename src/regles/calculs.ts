@@ -112,8 +112,11 @@ export function donsAcquis(p: Personnage, r?: R): { cle: string; don: Don & { id
 
 /** Choix encore ouverts (réponses manquantes), dans l'ordre des sources. */
 export function choixEnAttente(p: Personnage, r?: R): { cle: string; source: Source; choix: Choix; manque: number }[] {
+  // Valeurs reportées depuis la fiche papier : ces choix y sont déjà comptés.
+  const inutile = (c: Choix) => (c.type === 'carac' && !!p.fiche?.caracs) || ((c.type === 'competence' || c.type === 'expertise') && !!p.fiche?.competences)
   return sources(p, r).flatMap((s) =>
     (s.regle.choix ?? [])
+      .filter((c) => !inutile(c))
       .map((c) => ({ cle: `${s.cle}>${c.id}`, source: s, choix: c, manque: c.nombre - reponses(p, s.cle, c).length }))
       .filter((x) => x.manque > 0),
   )
@@ -157,6 +160,8 @@ export function conditionsRemplies(p: Personnage, conditions: Condition[] | unde
 
 /** Valeur après historique (p. 38), dons et choix de caractéristique, puis aptitudes comme Esprit et corps (p. 129). */
 export function valeurCarac(p: Personnage, carac: IdCarac, r?: R): number {
+  // Valeur reportée de la fiche papier : elle fait foi.
+  if (p.fiche?.caracs?.[carac] !== undefined) return p.fiche.caracs[carac]
   const rr = reg(r)
   let v = p.caracsBase[carac] + (p.bonusHistorique[carac] ?? 0)
   const toutes = sources(p, rr)
@@ -247,6 +252,12 @@ export function vitesse(p: Personnage, r?: R): number {
  * plus les effets « pv par niveau » (Ténacité naine, Robuste…) et l'ajustement saisi (dés de vie lancés).
  */
 export function pvMax(p: Personnage, r?: R): number {
+  if (p.fiche?.pvMax) return p.fiche.pvMax
+  return pvMaxCalcule(p, r)
+}
+
+/** Maximum de pv calculé par l'app, sans tenir compte d'une valeur reportée. */
+export function pvMaxCalcule(p: Personnage, r?: R): number {
   const rr = reg(r)
   const de = classeDe(p, rr).deDeVie
   const con = mod(p, 'con', rr)
@@ -270,6 +281,7 @@ export function sauvegarde(p: Personnage, carac: IdCarac, r?: R): number {
 }
 
 export function competencesMaitrisees(p: Personnage, r?: R): string[] {
+  if (p.fiche?.competences) return p.fiche.competences
   const rr = reg(r)
   const liste = [...rr.historiques[p.historique].competences, ...p.competencesClasse]
   for (const s of sources(p, rr)) {
@@ -280,6 +292,7 @@ export function competencesMaitrisees(p: Personnage, r?: R): string[] {
 }
 
 export function expertises(p: Personnage, r?: R): string[] {
+  if (p.fiche?.expertises) return p.fiche.expertises
   return [
     ...new Set(sources(p, r).flatMap((s) => (s.regle.choix ?? []).filter((c) => c.type === 'expertise').flatMap((c) => reponses(p, s.cle, c)))),
   ]

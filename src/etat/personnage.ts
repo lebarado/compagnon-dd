@@ -1,6 +1,6 @@
 import type { IdCarac } from '../regles/types'
 import { regles } from '../regles/pack'
-import { mod, pvMax, ressourceMax, ressources, emplacements } from '../regles/calculs'
+import { mod, pvMax, pvMaxCalcule, ressourceMax, ressources, emplacements } from '../regles/calculs'
 import { changerPhase, combatVierge, nouveauTour, retirerUn, type Case, type Demande, type Ennemi, type EtatCombat, type Phase, type Place, type Utilisation } from './combat'
 
 /** État d'un personnage, sauvegardé localement. Aucune règle ici : des choix et des compteurs. */
@@ -57,6 +57,11 @@ export interface Personnage {
   jsMort: { reussites: number; echecs: number }
   combat: EtatCombat
   notes: Note[]
+  /**
+   * Valeurs reportées depuis la fiche papier : elles font foi sur le calcul de l'app
+   * (caractéristiques finales, PV max, compétences maîtrisées et expertises).
+   */
+  fiche?: { caracs?: Record<IdCarac, number>; pvMax?: number; competences?: string[]; expertises?: string[] }
   /** Langues choisies à la création, en plus du Commun (p. 37). */
   langues: string[]
   /** Effet à Concentration en cours (p. 364). */
@@ -369,6 +374,12 @@ export function reducteur(p: Personnage | null, a: Action): Personnage | null {
         niveau: p.niveau + 1,
         ajustementPvMax: p.ajustementPvMax + ajustement,
         sousClasse: a.sousClasse !== undefined ? a.sousClasse : p.sousClasse,
+      }
+      // PV max reporté de la fiche : on lui ajoute le gain de ce niveau, calculé comme d'habitude.
+      if (p.fiche?.pvMax) {
+        const gain = pvMaxCalcule(q) - pvMaxCalcule(p)
+        const r: Personnage = { ...q, fiche: { ...p.fiche, pvMax: p.fiche.pvMax + gain } }
+        return recadrer({ ...r, pv: p.pv + gain })
       }
       return recadrer({ ...q, pv: p.pv + (pvMax(q) - pvMax(p)) })
     }

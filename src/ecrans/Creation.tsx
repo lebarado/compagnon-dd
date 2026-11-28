@@ -9,6 +9,7 @@ import { FeuilleRegle, type Affichable } from '../composants/Feuille'
 import { aIcone, Icone } from '../composants/Icone'
 import { ChoixLangues } from '../composants/Langues'
 import { EditeurChoix } from './EditeurChoix'
+import { appliquer, ficheComplete, FormulaireFiche, valeursVides, type ValeursFiche } from '../composants/FormulaireFiche'
 
 /** Création en étapes, dans l'ordre du chapitre 2 : classe, origine, caractéristiques, détails. */
 const ETAPES = ['Classe', 'Historique', 'Espèce', 'Caractéristiques', 'Compétences', 'Choix', 'Équipement', 'Nom'] as const
@@ -47,7 +48,61 @@ function Liste({ entrees, valeur, onChoisir, onDetail }: { entrees: (Regle & { s
   )
 }
 
+/**
+ * Création par défaut : une fiche à remplir avec les valeurs de sa fiche papier (séance 0).
+ * La création guidée pas à pas reste accessible pour qui part de zéro.
+ */
 export function Creation({ onCreer, onAnnuler }: Props) {
+  const [guidee, setGuidee] = useState(false)
+  const [v, setV] = useState<ValeursFiche>(valeursVides)
+  const [equipement, setEquipement] = useState(false)
+  if (guidee) return <CreationGuidee onCreer={onCreer} onAnnuler={() => setGuidee(false)} />
+
+  const creer = () => {
+    let p = appliquer(personnageVierge(), v)
+    if (equipement) {
+      const c = regles.classes[v.classe].equipementDepart.choix[0]
+      const h = regles.historiques[v.historique].equipement.choix[0]
+      p = { ...p, inventaire: [...objetsDepuisNoms(c?.objets ?? []), ...objetsDepuisNoms(h?.objets ?? [])] }
+    }
+    onCreer({ ...p, pv: pvMax(p) })
+  }
+
+  return (
+    <main className="ecran saisie">
+      <header className="tete">
+        <div>
+          <h1>Nouveau personnage</h1>
+          <p className="sous-titre">Recopie ta fiche : tes valeurs font foi.</p>
+        </div>
+        {onAnnuler && (
+          <button className="bouton discret" onClick={onAnnuler}>
+            Annuler
+          </button>
+        )}
+      </header>
+      <FormulaireFiche v={v} onChange={setV} />
+      {v.classe && v.historique && (
+        <button className={`option ${equipement ? 'choisi' : ''}`} aria-pressed={equipement} onClick={() => setEquipement(!equipement)}>
+          <strong>{equipement ? '✓ ' : ''}Mettre l'équipement de départ dans le Sac</strong>
+          <span>Option A de la classe et de l'historique. Sinon, tu ajoutes tes objets toi-même.</span>
+        </button>
+      )}
+      <p className="aide">Les dons, sorts et options de classe se choisissent ensuite sur ta fiche (bandeau « choix à faire »).</p>
+      <div className="navigation-etapes">
+        <button className="bouton discret" onClick={() => setGuidee(true)}>
+          Création guidée
+        </button>
+        <button className="bouton principal" disabled={!ficheComplete(v)} onClick={creer}>
+          Créer
+        </button>
+      </div>
+    </main>
+  )
+}
+
+/** Création pas à pas, dans l'ordre du chapitre 2 (p. 38-42). */
+function CreationGuidee({ onCreer, onAnnuler }: Props) {
   const [etape, setEtape] = useState(0)
   const [p, setP] = useState<Personnage>(() => ({ ...personnageVierge(), caracsBase: { for: 8, dex: 8, con: 8, int: 8, sag: 8, cha: 8 } }))
   const [methode, setMethode] = useState<Methode>('standard')

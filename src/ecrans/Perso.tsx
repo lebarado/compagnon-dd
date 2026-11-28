@@ -14,7 +14,6 @@ import {
   maitriseSauvegarde,
   mod,
   perceptionPassive,
-  pvMax,
   ressourcePrincipale,
   ressourceRestante,
   ressources,
@@ -33,6 +32,7 @@ import { NIVEAU_MAX } from '../etat/personnage'
 import { ChoixDe, Feuille, FeuilleRegle, LigneRegle, type Affichable } from '../composants/Feuille'
 import { EditeurChoix, FeuilleChoix } from './EditeurChoix'
 import { PointsDeVie } from '../composants/PointsDeVie'
+import { appliquer, ficheComplete, FormulaireFiche, valeursDe, type ValeursFiche } from '../composants/FormulaireFiche'
 import { ChoixLangues, languesConnues } from '../composants/Langues'
 import { Embleme, Icone } from '../composants/Icone'
 
@@ -184,50 +184,18 @@ function FeuilleNiveau({ p, dispatch, onFermer }: { p: Personnage; dispatch: Dis
 }
 
 /** Édition de la fiche : nom, valeurs de base, ajustement de PV. */
+/** Modifier la fiche : le même formulaire qu'à la création, avec les valeurs actuelles. */
 function FeuilleFiche({ p, dispatch, onFermer }: { p: Personnage; dispatch: Dispatch<Action>; onFermer: () => void }) {
-  const [q, setQ] = useState(p)
+  const [v, setV] = useState<ValeursFiche>(() => valeursDe(p))
   return (
     <Feuille titre="Modifier la fiche" onFermer={onFermer}>
-      <label className="bloc">
-        <span className="etiquette">Nom</span>
-        <input className="champ" value={q.nom} onChange={(e) => setQ({ ...q, nom: e.target.value })} />
-      </label>
-      <fieldset className="bloc">
-        <legend>Valeurs de base (avant bonus)</legend>
-        {CARACS.map((c) => (
-          <div className="ligne-carac" key={c}>
-            <span className="nom">{nomCarac(c)}</span>
-            <span className="mod">{valeurCarac(q, c)}</span>
-            <div className="pas">
-              <button className="bouton rond" aria-label={`Diminuer ${nomCarac(c)}`} onClick={() => setQ({ ...q, caracsBase: { ...q.caracsBase, [c]: Math.max(1, q.caracsBase[c] - 1) } })}>
-                −
-              </button>
-              <output>{q.caracsBase[c]}</output>
-              <button className="bouton rond" aria-label={`Augmenter ${nomCarac(c)}`} onClick={() => setQ({ ...q, caracsBase: { ...q.caracsBase, [c]: Math.min(30, q.caracsBase[c] + 1) } })}>
-                +
-              </button>
-            </div>
-          </div>
-        ))}
-        <div className="ligne-carac">
-          <span className="nom">Ajustement PV max</span>
-          <span className="mod">{pvMax(q)}</span>
-          <div className="pas">
-            <button className="bouton rond" aria-label="Diminuer l'ajustement" onClick={() => setQ({ ...q, ajustementPvMax: q.ajustementPvMax - 1 })}>
-              −
-            </button>
-            <output>{q.ajustementPvMax}</output>
-            <button className="bouton rond" aria-label="Augmenter l'ajustement" onClick={() => setQ({ ...q, ajustementPvMax: q.ajustementPvMax + 1 })}>
-              +
-            </button>
-          </div>
-        </div>
-      </fieldset>
+      <p className="aide">Recopie les valeurs de ta fiche papier : elles remplacent les calculs de l'app.</p>
+      <FormulaireFiche v={v} onChange={setV} />
       <button
         className="bouton principal large"
-        disabled={!q.nom.trim()}
+        disabled={!ficheComplete(v)}
         onClick={() => {
-          dispatch({ type: 'modifier', personnage: { ...q, nom: q.nom.trim() } })
+          dispatch({ type: 'modifier', personnage: appliquer(p, v) })
           onFermer()
         }}
       >
