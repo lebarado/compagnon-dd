@@ -61,7 +61,11 @@ export interface Personnage {
    * Valeurs reportées depuis la fiche papier : elles font foi sur le calcul de l'app
    * (caractéristiques finales, PV max, compétences maîtrisées et expertises).
    */
-  fiche?: { caracs?: Record<IdCarac, number>; pvMax?: number; competences?: string[]; expertises?: string[] }
+  fiche?: Fiche
+  /** Attaques ajoutées à la main (arme spéciale, règle de table…). */
+  attaquesLibres?: AttaqueLibre[]
+  /** Aptitudes, traits ou dons ajoutés à la main. */
+  aptitudesLibres?: AptitudeLibre[]
   /** Langues choisies à la création, en plus du Commun (p. 37). */
   langues: string[]
   /** Effet à Concentration en cours (p. 364). */
@@ -70,6 +74,45 @@ export interface Personnage {
   equipe: Coequipier[]
   /** Aspect, passé et personnalité : le récit du joueur, texte libre. */
   recit?: Recit
+}
+
+/**
+ * Valeurs fixées à la main : elles remplacent le calcul de l'app (fiche papier, décision du MD,
+ * règle de table). Absente = calcul de l'app.
+ */
+export interface Fiche {
+  caracs?: Record<IdCarac, number>
+  pvMax?: number
+  competences?: string[]
+  expertises?: string[]
+  sauvegardes?: IdCarac[]
+  ca?: number
+  initiative?: number
+  vitesse?: number
+  bm?: number
+  perceptionPassive?: number
+  taille?: string
+  resistances?: string[]
+  visionNoir?: number
+  /** Maximum par ressource (Credo, Connaissance de la pierre…). */
+  ressources?: Record<string, number>
+  mainsNues?: { toucher: number; degats: string }
+  formations?: { armures?: string; armes?: string; outils?: string }
+}
+
+export interface AttaqueLibre {
+  id: string
+  nom: string
+  toucher: string
+  degats: string
+  note: string
+}
+
+export interface AptitudeLibre {
+  id: string
+  nom: string
+  texte: string
+  groupe: 'classe' | 'espece' | 'don'
 }
 
 /** Encadrés « Aspect » et « Passé et personnalité » de la fiche (p. 35). */
@@ -176,6 +219,12 @@ export type Action =
   | { type: 'retirerNote'; id: string }
   | { type: 'langues'; langues: string[] }
   | { type: 'recit'; recit: Recit }
+  /** Fixe (valeur) ou rend au calcul (undefined) des valeurs de la fiche. */
+  | { type: 'fiche'; fiche: Partial<Record<keyof Fiche, unknown>> }
+  | { type: 'attaqueLibre'; attaque: AttaqueLibre }
+  | { type: 'retirerAttaqueLibre'; id: string }
+  | { type: 'aptitudeLibre'; aptitude: AptitudeLibre }
+  | { type: 'retirerAptitudeLibre'; id: string }
   | { type: 'concentration'; valeur: { id: string; nom: string } | null }
   | { type: 'coequipier'; coequipier: Coequipier }
   | { type: 'retirerCoequipier'; id: string }
@@ -420,6 +469,26 @@ export function reducteur(p: Personnage | null, a: Action): Personnage | null {
       return { ...p, notes: p.notes.filter((n) => n.id !== a.id) }
     case 'recit':
       return { ...p, recit: a.recit }
+    case 'fiche': {
+      const fiche: Record<string, unknown> = { ...p.fiche }
+      for (const [k, v] of Object.entries(a.fiche)) {
+        if (v === undefined) delete fiche[k]
+        else fiche[k] = v
+      }
+      return recadrer({ ...p, fiche: fiche as Fiche })
+    }
+    case 'attaqueLibre': {
+      const l = p.attaquesLibres ?? []
+      return { ...p, attaquesLibres: l.some((x) => x.id === a.attaque.id) ? l.map((x) => (x.id === a.attaque.id ? a.attaque : x)) : [...l, a.attaque] }
+    }
+    case 'retirerAttaqueLibre':
+      return { ...p, attaquesLibres: (p.attaquesLibres ?? []).filter((x) => x.id !== a.id) }
+    case 'aptitudeLibre': {
+      const l = p.aptitudesLibres ?? []
+      return { ...p, aptitudesLibres: l.some((x) => x.id === a.aptitude.id) ? l.map((x) => (x.id === a.aptitude.id ? a.aptitude : x)) : [...l, a.aptitude] }
+    }
+    case 'retirerAptitudeLibre':
+      return { ...p, aptitudesLibres: (p.aptitudesLibres ?? []).filter((x) => x.id !== a.id) }
     case 'langues':
       return { ...p, langues: a.langues }
     case 'concentration':

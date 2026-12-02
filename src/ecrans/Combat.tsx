@@ -73,7 +73,15 @@ export function Armes({ p }: { p: Personnage }) {
           {formatMod(mn.toucher)} · {mn.degats}
         </b>
       </span>
-      {armes.length === 0 && <span>Équipe une arme dans le Sac pour la voir ici.</span>}
+      {(p.attaquesLibres ?? []).map((a) => (
+        <span key={a.id}>
+          {a.nom}
+          <b>
+            {a.toucher} · {a.degats}
+          </b>
+        </span>
+      ))}
+      {armes.length === 0 && !p.attaquesLibres?.length && <span>Équipe une arme dans le Sac pour la voir ici.</span>}
     </span>
   )
 }

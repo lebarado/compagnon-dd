@@ -21,6 +21,11 @@ export function bonusMaitrise(niveau: number, r?: R): number {
   return reg(r).bonusMaitrise.parNiveau[niveau - 1]
 }
 
+/** Bonus de maîtrise du personnage : celui de son niveau, sauf valeur fixée sur la fiche. */
+export function bmDe(p: Personnage, r?: R): number {
+  return p.fiche?.bm ?? bonusMaitrise(p.niveau, r)
+}
+
 export function formatMod(n: number): string {
   return n >= 0 ? `+${n}` : `−${Math.abs(n)}`
 }
@@ -189,7 +194,7 @@ export function resolveur(p: Personnage, r?: R): (nom: string) => Valeur | undef
   const rr = reg(r)
   return (nom) => {
     if (nom === 'niveau') return p.niveau
-    if (nom === 'bm') return bonusMaitrise(p.niveau, rr)
+    if (nom === 'bm') return bmDe(p, rr)
     if (nom.startsWith('mod.')) return mod(p, nom.slice(4) as IdCarac, rr)
     if (nom.startsWith('carac.')) return valeurCarac(p, nom.slice(6) as IdCarac, rr)
     if (nom.startsWith('table.')) return classeDe(p, rr).table[nom.slice(6)]?.[p.niveau - 1]
@@ -224,6 +229,11 @@ export function ddClasse(p: Personnage, r?: R): number | undefined {
 
 /** CA de base 10 + Dex (p. 364), armure portée (p. 219), ou meilleure formule d'aptitude (Défense sans armure…). */
 export function classeArmure(p: Personnage, r?: R): number {
+  if (p.fiche?.ca !== undefined) return p.fiche.ca
+  return classeArmureCalculee(p, r)
+}
+
+export function classeArmureCalculee(p: Personnage, r?: R): number {
   const rr = reg(r)
   const dex = mod(p, 'dex', rr)
   const armure = armurePortee(p, rr)
@@ -238,6 +248,11 @@ export function classeArmure(p: Personnage, r?: R): number {
 
 /** Vitesse en mètres : espèce + bonus d'aptitudes dont les conditions sont remplies. */
 export function vitesse(p: Personnage, r?: R): number {
+  if (p.fiche?.vitesse !== undefined) return p.fiche.vitesse
+  return vitesseCalculee(p, r)
+}
+
+export function vitesseCalculee(p: Personnage, r?: R): number {
   const rr = reg(r)
   let v = rr.especes[p.espece].vitesse
   for (const s of sources(p, rr)) {
@@ -268,6 +283,7 @@ export function pvMaxCalcule(p: Personnage, r?: R): number {
 }
 
 export function maitriseSauvegarde(p: Personnage, carac: IdCarac, r?: R): boolean {
+  if (p.fiche?.sauvegardes) return p.fiche.sauvegardes.includes(carac)
   if (classeDe(p, r).maitrises.sauvegardes.includes(carac)) return true
   return sources(p, r).some((s) => {
     const m = s.regle.maitriseSauvegardes
@@ -277,7 +293,7 @@ export function maitriseSauvegarde(p: Personnage, carac: IdCarac, r?: R): boolea
 
 /** p. 40 */
 export function sauvegarde(p: Personnage, carac: IdCarac, r?: R): number {
-  return mod(p, carac, r) + (maitriseSauvegarde(p, carac, r) ? bonusMaitrise(p.niveau, r) : 0)
+  return mod(p, carac, r) + (maitriseSauvegarde(p, carac, r) ? bmDe(p, r) : 0)
 }
 
 export function competencesMaitrisees(p: Personnage, r?: R): string[] {
@@ -303,7 +319,7 @@ export function competence(p: Personnage, id: string, r?: R): number {
   const rr = reg(r)
   const c = rr.competences.liste.find((x) => x.id === id)
   if (!c) throw new Error(`Compétence inconnue : ${id}`)
-  const bm = bonusMaitrise(p.niveau, rr)
+  const bm = bmDe(p, rr)
   let bonus = 0
   if (expertises(p, rr).includes(id)) bonus = 2 * bm
   else if (competencesMaitrisees(p, rr).includes(id)) bonus = bm
@@ -313,19 +329,23 @@ export function competence(p: Personnage, id: string, r?: R): number {
 
 /** p. 41, plus les effets comme Vigilant. */
 export function initiative(p: Personnage, r?: R): number {
+  if (p.fiche?.initiative !== undefined) return p.fiche.initiative
   return mod(p, 'dex', r) + sources(p, r).reduce((s, x) => s + (x.regle.initiative ? calculer(p, x.regle.initiative, r) : 0), 0)
 }
 
 /** p. 40 */
 export function perceptionPassive(p: Personnage, r?: R): number {
+  if (p.fiche?.perceptionPassive !== undefined) return p.fiche.perceptionPassive
   return 10 + competence(p, 'perception', r)
 }
 
 export function visionNoir(p: Personnage, r?: R): number {
+  if (p.fiche?.visionNoir !== undefined) return p.fiche.visionNoir
   return Math.max(0, ...sources(p, r).map((s) => s.regle.visionNoir ?? 0))
 }
 
 export function resistances(p: Personnage, r?: R): string[] {
+  if (p.fiche?.resistances) return p.fiche.resistances
   return [...new Set(sources(p, r).flatMap((s) => s.regle.resistances ?? []))]
 }
 
@@ -337,15 +357,16 @@ export function resistances(p: Personnage, r?: R): string[] {
  */
 export function mainsNues(p: Personnage, r?: R): { toucher: number; degats: string; faces: number | null } {
   const rr = reg(r)
-  const bm = bonusMaitrise(p.niveau, rr)
+  const bm = bmDe(p, rr)
   const effet = sources(p, rr)
     .map((s) => s.regle.mainsNues)
     .filter((m): m is NonNullable<Effets['mainsNues']> => !!m && conditionsRemplies(p, m.conditions, rr))
     .map((m) => ({ faces: calculer(p, m.de, rr), carac: Math.max(...m.caracs.map((c) => mod(p, c, rr))) }))
     .sort((a, b) => b.faces - a.faces)[0]
-  if (effet) return { toucher: effet.carac + bm, degats: `1d${effet.faces}${signe(effet.carac)}`, faces: effet.faces }
+  const fixe = p.fiche?.mainsNues
+  if (effet) return { toucher: fixe?.toucher ?? effet.carac + bm, degats: fixe?.degats ?? `1d${effet.faces}${signe(effet.carac)}`, faces: effet.faces }
   const f = mod(p, 'for', rr)
-  return { toucher: f + bm, degats: String(Math.max(0, 1 + f)), faces: null }
+  return { toucher: fixe?.toucher ?? f + bm, degats: fixe?.degats ?? String(Math.max(0, 1 + f)), faces: null }
 }
 
 function maitriseArme(p: Personnage, arme: Arme, r: R): boolean {
@@ -376,7 +397,7 @@ export function attaqueArme(p: Personnage, arme: Arme, r?: R): { toucher: number
     if (/^1d\d+$/.test(de) && faces > actuel) de = `1d${faces}`
   }
   const maitrise = maitriseArme(p, arme, rr)
-  return { toucher: carac + (maitrise ? bonusMaitrise(p.niveau, rr) : 0), degats: `${de}${signe(carac)}`, maitrise }
+  return { toucher: carac + (maitrise ? bmDe(p, rr) : 0), degats: `${de}${signe(carac)}`, maitrise }
 }
 
 /* ---------- Ressources ---------- */
@@ -384,7 +405,7 @@ export function attaqueArme(p: Personnage, arme: Arme, r?: R): { toucher: number
 export function ressources(p: Personnage, r?: R): (Ressource & { max: string; valeurMax: number; origine: Origine })[] {
   const vues = new Map<string, Ressource & { valeurMax: number; origine: Origine }>()
   for (const s of sources(p, r)) {
-    for (const res of s.regle.ressources ?? []) vues.set(res.id, { ...res, valeurMax: Math.max(0, calculer(p, res.max, r)), origine: s.origine })
+    for (const res of s.regle.ressources ?? []) vues.set(res.id, { ...res, valeurMax: Math.max(0, p.fiche?.ressources?.[res.id] ?? calculer(p, res.max, r)), origine: s.origine })
   }
   return [...vues.values()]
 }
@@ -412,12 +433,12 @@ export function incantationDe(p: Personnage, r?: R) {
 
 export function ddSorts(p: Personnage, r?: R): number {
   const inc = incantationDe(p, r)!
-  return 8 + mod(p, inc.carac, r) + bonusMaitrise(p.niveau, r)
+  return 8 + mod(p, inc.carac, r) + bmDe(p, r)
 }
 
 export function attaqueSorts(p: Personnage, r?: R): number {
   const inc = incantationDe(p, r)!
-  return mod(p, inc.carac, r) + bonusMaitrise(p.niveau, r)
+  return mod(p, inc.carac, r) + bmDe(p, r)
 }
 
 /** Emplacements de sorts disponibles (table de la classe, p. 30 de chaque classe ou table commune). */

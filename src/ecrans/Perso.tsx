@@ -2,7 +2,11 @@ import { useState, type Dispatch } from 'react'
 import { regles } from '../regles/pack'
 import {
   aptitudesAcquises,
+  bmDe,
   bonusMaitrise,
+  classeArmureCalculee,
+  mainsNues,
+  vitesseCalculee,
   choixEnAttente,
   classeArmure,
   classeDe,
@@ -27,8 +31,8 @@ import {
   vitesse,
 } from '../regles/calculs'
 import { metres, nomCarac } from '../regles/noms'
-import type { Action, Personnage } from '../etat/personnage'
-import { NIVEAU_MAX } from '../etat/personnage'
+import type { Action, AptitudeLibre, AttaqueLibre, Fiche, Personnage } from '../etat/personnage'
+import { NIVEAU_MAX, nouvelId } from '../etat/personnage'
 import { ChoixDe, Feuille, FeuilleRegle, LigneRegle, type Affichable } from '../composants/Feuille'
 import { EditeurChoix, FeuilleChoix } from './EditeurChoix'
 import { PointsDeVie } from '../composants/PointsDeVie'
@@ -36,6 +40,7 @@ import { appliquer, ficheComplete, FormulaireFiche, valeursDe, type ValeursFiche
 import { ChoixLangues, languesConnues } from '../composants/Langues'
 import { Embleme, Icone } from '../composants/Icone'
 import { RecitFiche } from '../composants/Recit'
+import { Champ, decimal, entier, FeuilleOptions, FeuilleValeur, type ConfigValeur } from '../composants/Modifiable'
 import { Armes } from './Combat'
 import type { IdCarac } from '../regles/types'
 
@@ -208,9 +213,148 @@ function FeuilleFiche({ p, dispatch, onFermer }: { p: Personnage; dispatch: Disp
   )
 }
 
+/** Attaque saisie à la main, ou réglage des mains nues. */
+function FeuilleAttaque({
+  attaque,
+  titre,
+  nomFixe,
+  onValider,
+  onRetirer,
+  onFermer,
+}: {
+  attaque: AttaqueLibre
+  titre: string
+  nomFixe?: boolean
+  onValider: (a: AttaqueLibre) => void
+  onRetirer?: () => void
+  onFermer: () => void
+}) {
+  const [a, setA] = useState(attaque)
+  return (
+    <Feuille titre={titre} onFermer={onFermer}>
+      {!nomFixe && <Champ titre="Nom" valeur={a.nom} onChange={(nom) => setA({ ...a, nom })} placeholder="Lance (à deux mains)" />}
+      <div className="deux-colonnes">
+        <Champ titre="Bonus d'attaque" valeur={a.toucher} onChange={(toucher) => setA({ ...a, toucher })} placeholder="+5" />
+        <Champ titre="Dégâts et type" valeur={a.degats} onChange={(degats) => setA({ ...a, degats })} placeholder="1d8+3 perforants" />
+      </div>
+      {!nomFixe && <Champ titre="Notes" valeur={a.note} onChange={(note) => setA({ ...a, note })} placeholder="Portée 6/18 m…" />}
+      <div className="ligne-boutons">
+        {onRetirer && (
+          <button
+            className="bouton"
+            onClick={() => {
+              onRetirer()
+              onFermer()
+            }}
+          >
+            {nomFixe ? 'Revenir au calcul' : 'Retirer'}
+          </button>
+        )}
+        <button
+          className="bouton principal"
+          disabled={!a.nom.trim()}
+          onClick={() => {
+            onValider({ ...a, nom: a.nom.trim() })
+            onFermer()
+          }}
+        >
+          Enregistrer
+        </button>
+      </div>
+    </Feuille>
+  )
+}
+
+const GROUPES_LIBRES: Record<AptitudeLibre['groupe'], string> = { classe: 'Aptitudes de classe', espece: "Traits d'espèce", don: 'Dons' }
+
+function FeuilleAptitude({ aptitude, onValider, onRetirer, onFermer }: { aptitude: AptitudeLibre; onValider: (a: AptitudeLibre) => void; onRetirer?: () => void; onFermer: () => void }) {
+  const [a, setA] = useState(aptitude)
+  return (
+    <Feuille titre={onRetirer ? a.nom || 'Aptitude' : `Ajouter : ${GROUPES_LIBRES[a.groupe]}`} onFermer={onFermer}>
+      <Champ titre="Nom" valeur={a.nom} onChange={(nom) => setA({ ...a, nom })} />
+      <Champ titre="Ce qu'elle fait" valeur={a.texte} onChange={(texte) => setA({ ...a, texte })} lignes={5} />
+      <div className="ligne-boutons">
+        {onRetirer && (
+          <button
+            className="bouton"
+            onClick={() => {
+              onRetirer()
+              onFermer()
+            }}
+          >
+            Retirer
+          </button>
+        )}
+        <button
+          className="bouton principal"
+          disabled={!a.nom.trim()}
+          onClick={() => {
+            onValider({ ...a, nom: a.nom.trim() })
+            onFermer()
+          }}
+        >
+          Enregistrer
+        </button>
+      </div>
+    </Feuille>
+  )
+}
+
 export function Perso({ p, dispatch, onPersonnages }: Props) {
   const [feuille, setFeuille] = useState<'repos' | 'niveau' | 'fiche' | 'choix' | null>(null)
   const [regle, setRegle] = useState<(Affichable & { cle?: string }) | null>(null)
+  const [valeur, setValeur] = useState<ConfigValeur | null>(null)
+  const [competenceEditee, setCompetenceEditee] = useState<string | null>(null)
+  const [jsEdite, setJsEdite] = useState<IdCarac | null>(null)
+  const [attaque, setAttaque] = useState<{ a: AttaqueLibre; nouvelle: boolean } | null>(null)
+  const [mainsNuesEditees, setMainsNuesEditees] = useState(false)
+  const [aptitude, setAptitude] = useState<{ a: AptitudeLibre; nouvelle: boolean } | null>(null)
+
+  const f: Fiche = p.fiche ?? {}
+  const fixer = (fiche: Partial<Record<keyof Fiche, unknown>>) => dispatch({ type: 'fiche', fiche })
+  /** Le personnage sans une valeur fixée : pour montrer le calcul de l'app. */
+  const sans = (cle: keyof Fiche): Personnage => ({ ...p, fiche: { ...p.fiche, [cle]: undefined } })
+  const editerNombre = (titre: string, cle: keyof Fiche, calcul: number, format: (n: number) => string = String, aide?: string, lire: (v: string) => number = entier) =>
+    setValeur({
+      titre,
+      calcul: format(calcul),
+      fixe: typeof f[cle] === 'number' ? format(f[cle] as number) : undefined,
+      type: 'entier',
+      aide,
+      onValider: (v) => fixer({ [cle]: v === undefined ? undefined : lire(v) }),
+    })
+  const editerTexte = (titre: string, calcul: string, fixe: string | undefined, onValider: (v: string | undefined) => void, aide?: string) =>
+    setValeur({ titre, calcul, fixe, type: 'texte', aide, onValider })
+  const editerRessource = (id: string, nom: string) => {
+    const calcul = ressources(sans('ressources')).find((r) => r.id === id)?.valeurMax ?? 0
+    const fixe = f.ressources?.[id]
+    setValeur({
+      titre: `${nom} : maximum`,
+      calcul: String(calcul),
+      fixe: fixe === undefined ? undefined : String(fixe),
+      type: 'entier',
+      onValider: (v) => {
+        const r = { ...f.ressources }
+        if (v === undefined) delete r[id]
+        else r[id] = Math.max(0, entier(v))
+        fixer({ ressources: Object.keys(r).length ? r : undefined })
+      },
+    })
+  }
+  const editerCarac = (id: IdCarac) =>
+    setValeur({
+      titre: nomCarac(id),
+      calcul: String(valeurCarac({ ...p, fiche: { ...p.fiche, caracs: undefined } }, id)),
+      fixe: f.caracs?.[id] === undefined ? undefined : String(f.caracs[id]),
+      type: 'entier',
+      aide: 'Valeur de la caractéristique ; le modificateur suit.',
+      onValider: (v) => {
+        const caracs: Partial<Record<IdCarac, number>> = { ...f.caracs }
+        if (v === undefined) delete caracs[id]
+        else caracs[id] = Math.max(1, Math.min(30, entier(v)))
+        fixer({ caracs: Object.keys(caracs).length ? caracs : undefined })
+      },
+    })
 
   const classe = classeDe(p)
   const sc = sousClasseDe(p)
@@ -223,35 +367,38 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
   const attente = choixEnAttente(p)
   const sourcesParId = new Map(sources(p).map((s) => [s.regle.id + '|' + s.regle.nom, s]))
   const traits = traitsEtAptitudes(p)
-  const groupes: { titre: string; liste: typeof traits }[] = [
-    { titre: 'Aptitudes de classe', liste: traits.filter((r) => r.origine === 'classe' || r.origine === 'sous-classe' || (r.origine === 'choix' && !regles.dons[r.id])) },
-    { titre: "Traits d'espèce", liste: traits.filter((r) => r.origine === 'espece') },
-    { titre: 'Dons', liste: traits.filter((r) => r.origine === 'historique' || (r.origine === 'choix' && !!regles.dons[r.id])) },
+  const groupes: { groupe: AptitudeLibre['groupe']; liste: typeof traits }[] = [
+    { groupe: 'classe', liste: traits.filter((r) => r.origine === 'classe' || r.origine === 'sous-classe' || (r.origine === 'choix' && !regles.dons[r.id])) },
+    { groupe: 'espece', liste: traits.filter((r) => r.origine === 'espece') },
+    { groupe: 'don', liste: traits.filter((r) => r.origine === 'historique' || (r.origine === 'choix' && !!regles.dons[r.id])) },
   ]
+  const fx = (cle: keyof Fiche) => (f[cle] !== undefined ? 'fixe' : '')
   const desRestants = p.niveau - p.desDeVieDepenses
 
   const blocCarac = (id: IdCarac) => (
     <div key={id} className="bloc-carac">
       <span className="titre-carac">{nomCarac(id)}</span>
-      <div className="medaillon">
+      <button className="medaillon" onClick={() => editerCarac(id)} aria-label={`${nomCarac(id)} : ${valeurCarac(p, id)}, modifier`}>
         <strong>{formatMod(mod(p, id))}</strong>
-        <span className="valeur" aria-label="valeur">
-          {valeurCarac(p, id)}
-        </span>
-      </div>
+        <span className="valeur">{valeurCarac(p, id)}</span>
+      </button>
       <ul className="lignes-carac">
         <li className={`ligne-js ${maitriseSauvegarde(p, id) ? 'maitrise' : ''}`}>
-          <i className="rond" aria-hidden="true" />
-          <b>{formatMod(sauvegarde(p, id))}</b>
-          <span>Jet de sauvegarde</span>
+          <button onClick={() => setJsEdite(id)}>
+            <i className="rond" aria-hidden="true" />
+            <b>{formatMod(sauvegarde(p, id))}</b>
+            <span>Sauvegarde</span>
+          </button>
         </li>
         {regles.competences.liste
           .filter((c) => c.carac === id)
           .map((c) => (
             <li key={c.id} className={`${maitrisees.includes(c.id) ? 'maitrise' : ''} ${exp.includes(c.id) ? 'expertise' : ''}`}>
-              <i className="rond" aria-hidden="true" />
-              <b>{formatMod(competence(p, c.id))}</b>
-              <span>{c.nom}</span>
+              <button onClick={() => setCompetenceEditee(c.id)}>
+                <i className="rond" aria-hidden="true" />
+                <b>{formatMod(competence(p, c.id))}</b>
+                <span>{c.nom}</span>
+              </button>
             </li>
           ))}
       </ul>
@@ -315,13 +462,15 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
       <PointsDeVie p={p} dispatch={dispatch} />
 
       <section className="tuiles">
-        <div className="tuile tuile-ca">
+        <button className={`tuile tuile-ca ${fx('ca')}`} onClick={() => editerNombre("Classe d'armure", 'ca', classeArmureCalculee(p), String, "Une valeur fixée ne suit plus l'armure ni le bouclier équipés.")}>
           <span className="etiquette">Classe d'armure</span>
           <span className="chiffre">{classeArmure(p)}</span>
-        </div>
+        </button>
         {principale ? (
           <div className="tuile">
-            <span className="etiquette">{principale.nom}</span>
+            <button className={`etiquette lien-modif ${f.ressources?.[principale.id] !== undefined ? 'fixe' : ''}`} onClick={() => editerRessource(principale.id, principale.nom)}>
+              {principale.nom}
+            </button>
             <span className={`chiffre ${ressourceRestante(p, principale.id) === 0 ? 'epuise' : 'dispo'}`}>
               {ressourceRestante(p, principale.id)}
               <small> / {principale.valeurMax}</small>
@@ -348,30 +497,30 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
       </section>
 
       <section className="bandeau quatre">
-        <div>
+        <button className={fx('initiative')} onClick={() => editerNombre('Initiative', 'initiative', initiative(sans('initiative')), formatMod)}>
           <span className="etiquette">Initiative</span>
           <strong>{formatMod(initiative(p))}</strong>
-        </div>
-        <div>
+        </button>
+        <button className={fx('vitesse')} onClick={() => editerNombre('Vitesse (en mètres)', 'vitesse', vitesseCalculee(p), String, undefined, decimal)}>
           <span className="etiquette">Vitesse</span>
           <strong>{metres(vitesse(p))}</strong>
-        </div>
-        <div>
+        </button>
+        <button className={fx('taille')} onClick={() => editerTexte('Catégorie de taille', espece?.taille ?? '', f.taille, (v) => fixer({ taille: v }), 'P = petite, M = moyenne, G = grande.')}>
           <span className="etiquette">Taille</span>
-          <strong>{espece?.taille}</strong>
-        </div>
-        <div>
+          <strong>{f.taille ?? espece?.taille}</strong>
+        </button>
+        <button className={fx('perceptionPassive')} onClick={() => editerNombre('Perception passive', 'perceptionPassive', perceptionPassive(sans('perceptionPassive')))}>
           <span className="etiquette">Perc. passive</span>
           <strong>{perceptionPassive(p)}</strong>
-        </div>
+        </button>
       </section>
 
       <section className="grille-caracs" aria-label="Caractéristiques, jets de sauvegarde et compétences">
         <div className="colonne-caracs">
-          <div className="bloc-carac bloc-maitrise">
+          <button className={`bloc-carac bloc-maitrise ${fx('bm')}`} onClick={() => editerNombre('Bonus de maîtrise', 'bm', bonusMaitrise(p.niveau), formatMod, 'Une valeur fixée ne suit plus le niveau.')}>
             <span className="titre-carac">Bonus de maîtrise</span>
-            <strong className="maitrise-valeur">{formatMod(bonusMaitrise(p.niveau))}</strong>
-          </div>
+            <strong className="maitrise-valeur">{formatMod(bmDe(p))}</strong>
+          </button>
           {(['for', 'dex', 'con'] as IdCarac[]).map(blocCarac)}
           <button className={`bloc-carac bloc-inspiration ${p.inspiration ? 'active' : ''}`} aria-pressed={p.inspiration} onClick={() => dispatch({ type: 'inspiration' })}>
             <span className="titre-carac">Inspiration héroïque</span>
@@ -387,6 +536,20 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
         <div className="recit">
           <Armes p={p} />
         </div>
+        <ul className="liste regles">
+          <LigneRegle
+            titre={<span className={fx('mainsNues')}>Mains nues</span>}
+            sous={`${formatMod(mainsNues(p).toucher)} · ${mainsNues(p).degats}`}
+            droite={<span className="page">Modifier</span>}
+            onClick={() => setMainsNuesEditees(true)}
+          />
+          {(p.attaquesLibres ?? []).map((a) => (
+            <LigneRegle key={a.id} titre={a.nom} sous={[`${a.toucher} · ${a.degats}`, a.note].filter((x) => x.trim()).join(' · ')} droite={<span className="page">Modifier</span>} onClick={() => setAttaque({ a, nouvelle: false })} />
+          ))}
+        </ul>
+        <button className="bouton discret large" onClick={() => setAttaque({ a: { id: nouvelId(), nom: '', toucher: '', degats: '', note: '' }, nouvelle: true })}>
+          + Ajouter une attaque
+        </button>
       </details>
 
       {(res.length > 0 || principale) && (
@@ -402,6 +565,7 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
                 page={r.page}
                 onMoins={() => dispatch({ type: 'ressource', id: r.id, delta: -1 })}
                 onPlus={() => dispatch({ type: 'ressource', id: r.id, delta: 1 })}
+                onInfo={() => editerRessource(r.id, r.nom)}
               />
             ))}
             <li>
@@ -414,47 +578,75 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
         </details>
       )}
 
-      {groupes
-        .filter((g) => g.liste.length > 0)
-        .map((g) => (
-          <details key={g.titre} className="depliant">
-            <summary>{g.titre}</summary>
+      {groupes.map((g) => {
+        const libres = (p.aptitudesLibres ?? []).filter((a) => a.groupe === g.groupe)
+        return (
+          <details key={g.groupe} className="depliant">
+            <summary>{GROUPES_LIBRES[g.groupe]}</summary>
             <ul className="liste regles">
               {g.liste.map((r) => (
                 <LigneRegle key={`${r.id}|${r.nom}`} titre={r.nom} sous={r.resume} page={r.page} onClick={() => setRegle({ ...r, cle: sourcesParId.get(r.id + '|' + r.nom)?.cle })} />
               ))}
+              {libres.map((a) => (
+                <LigneRegle key={a.id} titre={a.nom} sous={a.texte} droite={<span className="page">Modifier</span>} onClick={() => setAptitude({ a, nouvelle: false })} />
+              ))}
             </ul>
+            <button className="bouton discret large" onClick={() => setAptitude({ a: { id: nouvelId(), nom: '', texte: '', groupe: g.groupe }, nouvelle: true })}>
+              + Ajouter
+            </button>
           </details>
-        ))}
+        )
+      })}
 
       <details className="depliant">
         <summary>Formations et maîtrises</summary>
         <ul className="liste">
-          <li>
-            <span>Armures</span>
-            <strong>{classe.maitrises.armures.length ? classe.maitrises.armures.join(', ') : 'Aucune'}</strong>
-          </li>
-          <li>
-            <span>Armes</span>
-            <strong>{classe.maitrises.armes}</strong>
-          </li>
-          <li>
-            <span>Outils</span>
-            <strong>{[historique?.outils, classe.maitrises.outils].filter(Boolean).join(' ; ')}</strong>
-          </li>
+          {(
+            [
+              ['armures', 'Armures', classe.maitrises.armures.length ? classe.maitrises.armures.join(', ') : 'Aucune'],
+              ['armes', 'Armes', classe.maitrises.armes],
+              ['outils', 'Outils', [historique?.outils, classe.maitrises.outils].filter(Boolean).join(' ; ')],
+            ] as const
+          ).map(([cle, nom, calcul]) => (
+            <li key={cle} className="ligne-modif">
+              <button
+                className={f.formations?.[cle] !== undefined ? 'fixe' : ''}
+                onClick={() =>
+                  editerTexte(nom, calcul, f.formations?.[cle], (v) => {
+                    const fo = { ...f.formations, [cle]: v }
+                    if (v === undefined) delete fo[cle]
+                    fixer({ formations: Object.keys(fo).length ? fo : undefined })
+                  })
+                }
+              >
+                <span>{nom}</span>
+                <strong>{f.formations?.[cle] ?? calcul}</strong>
+              </button>
+            </li>
+          ))}
         </ul>
       </details>
 
       <details className="depliant">
         <summary>Défenses, sens et langues</summary>
         <ul className="liste">
-          <li>
-            <span>Résistances</span>
-            <strong>{resistances(p).join(', ') || '—'}</strong>
+          <li className="ligne-modif">
+            <button
+              className={fx('resistances')}
+              onClick={() =>
+                editerTexte('Résistances', resistances(sans('resistances')).join(', '), f.resistances?.join(', '), (v) =>
+                  fixer({ resistances: v === undefined ? undefined : v.split(',').map((x) => x.trim()).filter(Boolean) }), 'Séparées par des virgules (poison, feu…).')
+              }
+            >
+              <span>Résistances</span>
+              <strong>{resistances(p).join(', ') || '—'}</strong>
+            </button>
           </li>
-          <li>
-            <span>Vision dans le noir</span>
-            <strong>{visionNoir(p) ? metres(visionNoir(p)) : '—'}</strong>
+          <li className="ligne-modif">
+            <button className={fx('visionNoir')} onClick={() => editerNombre('Vision dans le noir (en mètres)', 'visionNoir', visionNoir(sans('visionNoir')), String, '0 = aucune.', decimal)}>
+              <span>Vision dans le noir</span>
+              <strong>{visionNoir(p) ? metres(visionNoir(p)) : '—'}</strong>
+            </button>
           </li>
           <li>
             <span>Langues</span>
@@ -463,8 +655,8 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
         </ul>
         {regles.langues && (
           <fieldset className="bloc">
-            <legend>Langues de création : Commun + 2 ({p.langues.length}/2) · p. {regles.langues.page}</legend>
-            <ChoixLangues valeurs={p.langues} max={2} rares={false} onChange={(langues) => dispatch({ type: 'langues', langues })} />
+            <legend>Langues connues en plus du Commun (à la création : 2, p. {regles.langues.page})</legend>
+            <ChoixLangues valeurs={p.langues} rares onChange={(langues) => dispatch({ type: 'langues', langues })} />
           </fieldset>
         )}
       </details>
@@ -475,6 +667,76 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
         Modifier la fiche
       </button>
 
+      {valeur && <FeuilleValeur c={valeur} onFermer={() => setValeur(null)} />}
+      {jsEdite && (
+        <FeuilleOptions
+          titre={`Jet de sauvegarde : ${nomCarac(jsEdite)}`}
+          valeur={maitriseSauvegarde(p, jsEdite) ? 'oui' : 'non'}
+          options={[
+            { id: 'non', nom: 'Non maîtrisé', sous: `${formatMod(mod(p, jsEdite))} (modificateur seul)` },
+            { id: 'oui', nom: 'Maîtrisé', sous: `${formatMod(mod(p, jsEdite) + bmDe(p))} (+ bonus de maîtrise)` },
+          ]}
+          onChoix={(v) => {
+            const actuelles = (['for', 'dex', 'con', 'int', 'sag', 'cha'] as IdCarac[]).filter((c) => maitriseSauvegarde(p, c))
+            fixer({ sauvegardes: v === 'oui' ? [...new Set([...actuelles, jsEdite])] : actuelles.filter((c) => c !== jsEdite) })
+          }}
+          onFermer={() => setJsEdite(null)}
+        />
+      )}
+      {competenceEditee &&
+        (() => {
+          const c = regles.competences.liste.find((x) => x.id === competenceEditee)!
+          const m = mod(p, c.carac)
+          const bm = bmDe(p)
+          return (
+            <FeuilleOptions
+              titre={`${c.nom} (${nomCarac(c.carac)})`}
+              valeur={exp.includes(c.id) ? 'expertise' : maitrisees.includes(c.id) ? 'maitrise' : 'aucune'}
+              options={[
+                { id: 'aucune', nom: 'Non maîtrisée', sous: formatMod(m) },
+                { id: 'maitrise', nom: 'Maîtrise', sous: formatMod(m + bm) },
+                { id: 'expertise', nom: 'Expertise', sous: formatMod(m + 2 * bm) },
+              ]}
+              onChoix={(v) => {
+                const sansElle = maitrisees.filter((x) => x !== c.id)
+                fixer({
+                  competences: v === 'aucune' ? sansElle : [...sansElle, c.id],
+                  expertises: v === 'expertise' ? [...new Set([...exp, c.id])] : exp.filter((x) => x !== c.id),
+                })
+              }}
+              onFermer={() => setCompetenceEditee(null)}
+            >
+              {c.usage && <p className="aide">{c.usage}</p>}
+            </FeuilleOptions>
+          )
+        })()}
+      {mainsNuesEditees && (
+        <FeuilleAttaque
+          titre="Attaque à mains nues"
+          nomFixe
+          attaque={{ id: 'mains-nues', nom: 'Mains nues', toucher: formatMod(mainsNues(p).toucher), degats: mainsNues(p).degats, note: '' }}
+          onValider={(a) => fixer({ mainsNues: { toucher: entier(a.toucher.trim() || '0'), degats: a.degats.trim() } })}
+          onRetirer={f.mainsNues ? () => fixer({ mainsNues: undefined }) : undefined}
+          onFermer={() => setMainsNuesEditees(false)}
+        />
+      )}
+      {attaque && (
+        <FeuilleAttaque
+          titre={attaque.nouvelle ? 'Ajouter une attaque' : attaque.a.nom}
+          attaque={attaque.a}
+          onValider={(a) => dispatch({ type: 'attaqueLibre', attaque: a })}
+          onRetirer={attaque.nouvelle ? undefined : () => dispatch({ type: 'retirerAttaqueLibre', id: attaque.a.id })}
+          onFermer={() => setAttaque(null)}
+        />
+      )}
+      {aptitude && (
+        <FeuilleAptitude
+          aptitude={aptitude.a}
+          onValider={(a) => dispatch({ type: 'aptitudeLibre', aptitude: a })}
+          onRetirer={aptitude.nouvelle ? undefined : () => dispatch({ type: 'retirerAptitudeLibre', id: aptitude.a.id })}
+          onFermer={() => setAptitude(null)}
+        />
+      )}
       {feuille === 'repos' && <FeuilleRepos p={p} dispatch={dispatch} onFermer={() => setFeuille(null)} />}
       {feuille === 'niveau' && <FeuilleNiveau p={p} dispatch={dispatch} onFermer={() => setFeuille(null)} />}
       {feuille === 'fiche' && <FeuilleFiche p={p} dispatch={dispatch} onFermer={() => setFeuille(null)} />}

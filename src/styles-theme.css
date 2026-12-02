@@ -1241,12 +1241,13 @@ h2 {
 /* Caractéristiques : deux colonnes comme sur la feuille */
 .grille-caracs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
   align-items: start;
 }
 
 .colonne-caracs {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1274,9 +1275,9 @@ h2 {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   margin: 6px auto 8px;
-  width: 92px;
+  width: 102px;
 }
 
 .medaillon strong {
@@ -1298,8 +1299,8 @@ h2 {
   right: 0;
   top: 50%;
   transform: translateY(-50%);
-  min-width: 34px;
-  padding: 1px 4px 1px 10px;
+  min-width: 46px;
+  padding: 1px 6px 1px 18px;
   border: 1px solid var(--bord);
   border-left: none;
   border-radius: 0 4px 4px 0;
@@ -1464,4 +1465,116 @@ select.champ {
 
 .voile {
   background: rgba(50, 38, 24, 0.45);
+}
+
+/* Tout se modifie : chaque case se touche ; ✎ = valeur fixée à la main */
+.medaillon,
+.lignes-carac li > button,
+.bandeau > button,
+.bloc-maitrise,
+.lien-modif,
+.ligne-modif > button,
+button.tuile {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.medaillon {
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.lignes-carac li {
+  padding: 0;
+}
+
+.lignes-carac li > button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 2px;
+  border: none;
+  background: none;
+  text-align: left;
+  font-weight: inherit;
+}
+
+.lignes-carac li > button:active,
+.ligne-modif > button:active,
+.bandeau > button:active {
+  background: rgba(143, 42, 27, 0.08);
+}
+
+.bandeau > button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 56px;
+  padding: 10px 4px;
+  border: none;
+  background: var(--surface);
+}
+
+.bandeau > button + button {
+  box-shadow: inset 1px 0 0 var(--trait);
+}
+
+.bloc-maitrise {
+  border: 1px solid var(--bord);
+}
+
+.lien-modif {
+  padding: 4px 8px;
+  border: none;
+  background: none;
+}
+
+.liste li.ligne-modif {
+  padding: 0;
+}
+
+.ligne-modif > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 16px;
+  border: none;
+  background: none;
+  text-align: left;
+  color: var(--discret);
+}
+
+.ligne-modif strong {
+  text-align: right;
+}
+
+.fixe::after {
+  content: ' ✎';
+  color: var(--accent);
+  font-size: 0.75em;
+}
+
+.tuile.fixe::after,
+.bandeau > .fixe::after,
+.bloc-carac.fixe::after {
+  position: absolute;
+  top: 6px;
+  right: 9px;
+  content: '✎';
+}
+
+.champ-valeur {
+  width: 100%;
+  min-height: 56px;
+  font-family: var(--titre);
+  font-size: 1.6rem;
+  text-align: center;
 }
