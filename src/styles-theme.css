@@ -1,26 +1,31 @@
 /* Thème « taverne et parchemin » : bois sombre, bronze, or. Chargé après les autres feuilles. */
 
 :root {
-  --fond: #120f0c;
-  --surface: #1d1814;
-  --surface-haute: #2a221b;
-  --bord: #3b3026;
-  --bronze: #8a6a3f;
-  --texte: #efe5d2;
-  --discret: #a89a86;
-  --accent: #dcab4f;
-  --dispo: #6fc28c;
-  --epuise: #6d665c;
-  --alerte: #d9584a;
+  /* Feuille de personnage : papier crème, traits gris-brun, accents rouges (p. 34-35). */
+  color-scheme: light;
+  --fond: #e6dfcd;
+  --surface: #f7f2e6;
+  --surface-haute: #efe7d6;
+  --bord: #8d8373;
+  --trait: rgba(110, 100, 86, 0.45);
+  --bronze: #6f665a;
+  --texte: #27221c;
+  --discret: #6a6155;
+  --accent: #8f2a1b;
+  --dispo: #2e7748;
+  --epuise: #a59c8e;
+  --alerte: #b5301c;
   --titre: 'Cinzel', Georgia, serif;
+  --sans: 'Segoe UI', Roboto, 'Helvetica Neue', system-ui, sans-serif;
+  --ombre: 0 1px 3px rgba(70, 50, 30, 0.12);
 }
 
 html,
 body {
   background-color: var(--fond);
   background-image:
-    radial-gradient(ellipse 120% 60% at 50% -10%, rgba(220, 171, 79, 0.1), transparent 60%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .85 0 0 0 0 .6 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    radial-gradient(ellipse 120% 80% at 50% 0%, rgba(255, 252, 240, 0.7), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-attachment: fixed;
 }
 
@@ -40,7 +45,7 @@ h1 {
   font-size: 1.4rem;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: var(--accent);
+  color: var(--texte);
 }
 
 .icone {
@@ -66,9 +71,9 @@ h1 {
 .depliant,
 .liste-choix li,
 .mort {
-  background: linear-gradient(180deg, rgba(255, 236, 200, 0.045), rgba(0, 0, 0, 0.12)), var(--surface);
+  background: var(--surface);
   border: 1px solid var(--bord);
-  box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.06), 0 2px 8px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--ombre);
 }
 
 .mort {
@@ -77,7 +82,7 @@ h1 {
 
 .liste-choix li.choisi {
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px rgba(220, 171, 79, 0.25), 0 2px 10px rgba(220, 171, 79, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(143, 42, 27, 0.25), 0 2px 10px rgba(143, 42, 27, 0.12);
 }
 
 .tuile {
@@ -107,7 +112,7 @@ h1 {
 
 .bandeau > div,
 .caracs > div {
-  background: linear-gradient(180deg, rgba(255, 236, 200, 0.04), transparent), var(--surface);
+  background: var(--surface);
 }
 
 .bandeau .etiquette {
@@ -122,9 +127,9 @@ h1 {
 
 /* Boutons */
 .bouton {
-  background: linear-gradient(180deg, #33291f, #261f18);
+  background: var(--surface);
   border-color: var(--bord);
-  box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.08);
+  box-shadow: none;
 }
 
 .bouton:active:not(:disabled) {
@@ -148,13 +153,15 @@ h1 {
 }
 
 .bouton.principal {
-  background: linear-gradient(180deg, #e8bd66, #c38f33);
-  border-color: #e8bd66;
-  color: #22170a;
-  font-family: var(--titre);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fbf6ea;
+  font-family: var(--sans);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  box-shadow: 0 2px 12px rgba(220, 171, 79, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.85rem;
+  box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 3px rgba(251, 246, 234, 0.6);
 }
 
 .bouton.principal:disabled {
@@ -195,9 +202,9 @@ h1 {
   place-items: center;
   border-radius: 50%;
   color: var(--accent);
-  background: radial-gradient(circle at 35% 30%, #3b2f22, #17120e 70%);
-  border: 2px solid var(--bronze);
-  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.5), 0 0 14px rgba(220, 171, 79, 0.2), inset 0 0 10px rgba(0, 0, 0, 0.6);
+  background: var(--surface);
+  border: 1.5px solid var(--bord);
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--trait);
 }
 
 .embleme-espece {
@@ -241,20 +248,17 @@ h1 {
   height: 44px;
   border-radius: 50%;
   color: var(--accent);
-  background: radial-gradient(circle at 35% 30%, #3b2f22, #17120e 70%);
-  border: 1px solid var(--bronze);
+  background: var(--surface);
+  border: 1px solid var(--bord);
 }
 
 /* PV */
 .pv {
   padding: 12px 8px;
-  border-radius: 20px;
+  border-radius: 4px;
   border: 1px solid var(--bord);
-  background:
-    radial-gradient(ellipse 70% 90% at 50% 40%, rgba(217, 88, 74, 0.1), transparent 70%),
-    linear-gradient(180deg, rgba(255, 236, 200, 0.045), rgba(0, 0, 0, 0.12)),
-    var(--surface);
-  box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.06), 0 2px 8px rgba(0, 0, 0, 0.35);
+  background: var(--surface);
+  box-shadow: var(--ombre);
 }
 
 .pv-valeur {
@@ -295,7 +299,7 @@ h1 {
   max-width: 200px;
   height: 8px;
   border-radius: 999px;
-  background: #0b0907;
+  background: #dcd3c0;
   border: 1px solid var(--bord);
   overflow: hidden;
 }
@@ -402,14 +406,14 @@ h1 {
 }
 
 .bouton-tour {
-  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.6), 0 2px 12px rgba(220, 171, 79, 0.3);
+  box-shadow: 0 -4px 16px rgba(70, 50, 30, 0.18);
 }
 
 /* Barre d'onglets */
 .barre {
-  background: linear-gradient(180deg, #1f1915, #14100d);
-  border-top: 1px solid var(--bronze);
-  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.5);
+  background: var(--surface);
+  border-top: 1px solid var(--bord);
+  box-shadow: 0 -3px 0 var(--surface), 0 -4px 0 var(--trait), 0 -6px 14px rgba(70, 50, 30, 0.12);
 }
 
 .barre button {
@@ -428,13 +432,13 @@ h1 {
 
 .barre button.actif .icone {
   opacity: 1;
-  filter: drop-shadow(0 0 6px rgba(220, 171, 79, 0.55));
+  
 }
 
 /* Panneau du bas */
 .feuille {
-  background: linear-gradient(180deg, #2a221b, var(--surface) 120px);
-  border-top: 1px solid var(--bronze);
+  background: var(--surface);
+  border-top: 1px solid var(--bord);
 }
 
 /* Combat : CA et ressource sur une ligne basse, pour laisser la place aux actions */
@@ -477,7 +481,7 @@ h1 {
 
 .bouton.inspiration[aria-pressed='true'] .icone {
   color: var(--accent);
-  filter: drop-shadow(0 0 6px rgba(220, 171, 79, 0.7));
+  filter: drop-shadow(0 0 6px rgba(143, 42, 27, 0.7));
 }
 
 .bouton.inspiration[aria-pressed='false'] .icone {
@@ -494,7 +498,7 @@ h1 {
   padding: 6px 8px 6px 14px;
   border-radius: 14px;
   border: 1px solid var(--bronze);
-  background: linear-gradient(90deg, rgba(220, 171, 79, 0.12), transparent), var(--surface);
+  background: linear-gradient(90deg, rgba(143, 42, 27, 0.12), transparent), var(--surface);
 }
 
 .concentration.jet {
@@ -599,8 +603,8 @@ h1 {
   padding: 14px;
   border-radius: 16px;
   border: 1px solid var(--bord);
-  background: linear-gradient(160deg, rgba(220, 171, 79, 0.1), transparent 60%), var(--surface);
-  box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.06), 0 2px 8px rgba(0, 0, 0, 0.35);
+  background: linear-gradient(160deg, rgba(143, 42, 27, 0.1), transparent 60%), var(--surface);
+  box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.06), 0 2px 8px rgba(70, 50, 30, 0.12);
   text-align: left;
 }
 
@@ -796,7 +800,7 @@ h1 {
 .sante-ennemi.affaibli .jauge-ennemi span:nth-child(3),
 .sante-ennemi.tres-faible .jauge-ennemi span:nth-child(n + 2),
 .sante-ennemi.vaincu .jauge-ennemi span {
-  background: #0b0907;
+  background: #dcd3c0;
   box-shadow: inset 0 0 0 1px var(--bord);
 }
 
@@ -842,7 +846,7 @@ select.champ {
   appearance: none;
   padding-right: 32px;
   background: var(--fond)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23dcab4f' stroke-width='2'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238f2a1b' stroke-width='2'/%3E%3C/svg%3E")
     no-repeat right 12px center;
 }
 
@@ -900,7 +904,7 @@ select.champ {
 
 .puce.expertise {
   border-color: var(--accent);
-  background: rgba(220, 171, 79, 0.15);
+  background: rgba(143, 42, 27, 0.15);
 }
 
 /* Création : explications et « ce que tu gagnes » */
@@ -911,7 +915,7 @@ select.champ {
   padding: 12px 14px;
   border-radius: 14px;
   border: 1px solid var(--bronze);
-  background: linear-gradient(180deg, rgba(220, 171, 79, 0.08), transparent), var(--surface);
+  background: linear-gradient(180deg, rgba(143, 42, 27, 0.08), transparent), var(--surface);
   font-size: 0.9rem;
 }
 
@@ -1014,4 +1018,450 @@ button.gain .page {
   padding: 12px;
   resize: vertical;
   line-height: 1.4;
+}
+
+/* ================================================================
+   Feuille de personnage (manuel p. 34-35) : cadres à double trait,
+   coins biseautés, intitulés en capitales espacées, cercles de maîtrise.
+   ================================================================ */
+
+.etiquette,
+.depliant summary,
+.barre button span,
+h2,
+.titre-carac {
+  font-family: var(--sans);
+}
+
+.etiquette {
+  color: var(--discret);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+h2 {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.9rem;
+}
+
+.depliant summary {
+  justify-content: space-between;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--texte);
+}
+
+.depliant[open] summary {
+  box-shadow: inset 0 -1px 0 var(--bord);
+  margin: 0 10px;
+  padding: 0 6px;
+}
+
+/* Le cadre : un trait fin intérieur, et un biseau à chaque coin */
+.tuile,
+.depliant,
+.case,
+.pv,
+.bandeau,
+.bloc-carac,
+.cartouche,
+.rubrique,
+.explication {
+  position: relative;
+  border-radius: 3px;
+  border: 1px solid var(--bord);
+}
+
+.tuile::before,
+.depliant::before,
+.case::before,
+.pv::before,
+.bandeau::before,
+.bloc-carac::before,
+.cartouche::before,
+.rubrique::before,
+.explication::before {
+  --l: transparent calc(50% - 0.6px), var(--trait) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.6px);
+  content: '';
+  position: absolute;
+  inset: 3px;
+  z-index: 1;
+  border: 1px solid var(--trait);
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom right, var(--l)) top left / 12px 12px no-repeat,
+    linear-gradient(to bottom left, var(--l)) top right / 12px 12px no-repeat,
+    linear-gradient(to bottom left, var(--l)) bottom left / 12px 12px no-repeat,
+    linear-gradient(to bottom right, var(--l)) bottom right / 12px 12px no-repeat;
+}
+
+.depliant::before {
+  bottom: auto;
+  height: calc(100% - 6px);
+}
+
+.bandeau,
+.caracs {
+  border-radius: 3px;
+  gap: 0;
+  background: var(--surface);
+}
+
+.bandeau > div + div {
+  box-shadow: inset 1px 0 0 var(--trait);
+}
+
+.bandeau.quatre {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.bandeau.quatre .etiquette {
+  font-size: 0.6rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.bandeau strong {
+  font-family: var(--titre);
+}
+
+/* Cartouche du nom (haut de la fiche) */
+.cartouche {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px 10px;
+  background: var(--surface);
+  box-shadow: var(--ombre);
+}
+
+.cartouche-haut {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cartouche .titre-perso {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+}
+
+.cartouche .titre-texte {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  border-bottom: 1px solid var(--bord);
+}
+
+.cartouche h1 {
+  font-size: 1.35rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cartouche .etiquette {
+  font-size: 0.58rem;
+}
+
+.niveau-rond {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 62px;
+  height: 70px;
+  border-radius: 50%;
+  border: 1.5px solid var(--bord);
+  box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--trait);
+}
+
+.niveau-rond strong {
+  font-family: var(--titre);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.cartouche-champs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 14px;
+  margin: 0;
+}
+
+.cartouche-champs div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cartouche-champs dd {
+  margin: 0;
+  padding-bottom: 1px;
+  border-bottom: 1px solid var(--bord);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cartouche .actions-tete {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.cartouche .actions-tete .bouton {
+  flex-direction: row;
+  gap: 6px;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border: 1px solid var(--trait);
+}
+
+/* Classe d'armure en écu */
+.tuile-ca {
+  border-radius: 6px 6px 50% 50% / 6px 6px 34% 34%;
+}
+
+.tuile .etiquette {
+  text-align: center;
+}
+
+/* Caractéristiques : deux colonnes comme sur la feuille */
+.grille-caracs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: start;
+}
+
+.colonne-caracs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bloc-carac {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 10px 8px 6px;
+  background: var(--surface);
+  box-shadow: var(--ombre);
+  color: var(--texte);
+}
+
+.titre-carac {
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.medaillon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 6px auto 8px;
+  width: 92px;
+}
+
+.medaillon strong {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 1.5px solid var(--bord);
+  box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--trait);
+  font-family: var(--titre);
+  font-size: 1.45rem;
+  background: var(--surface);
+  z-index: 2;
+}
+
+.medaillon .valeur {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 34px;
+  padding: 1px 4px 1px 10px;
+  border: 1px solid var(--bord);
+  border-left: none;
+  border-radius: 0 4px 4px 0;
+  font-family: var(--titre);
+  font-size: 0.9rem;
+  text-align: center;
+  color: var(--discret);
+}
+
+.lignes-carac {
+  display: flex;
+  flex-direction: column;
+}
+
+.lignes-carac li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 2px;
+  font-size: 0.78rem;
+  color: var(--discret);
+}
+
+.lignes-carac li.ligne-js {
+  margin-bottom: 3px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--trait);
+}
+
+.lignes-carac li.maitrise {
+  color: var(--texte);
+  font-weight: 600;
+}
+
+.lignes-carac b {
+  min-width: 2.1em;
+  border-bottom: 1px solid var(--trait);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--texte);
+}
+
+.lignes-carac span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rond {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.3px solid var(--bord);
+}
+
+.maitrise > .rond {
+  background: var(--texte);
+  border-color: var(--texte);
+}
+
+.expertise > .rond {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent);
+}
+
+.bloc-maitrise {
+  align-items: center;
+  gap: 4px;
+  padding-bottom: 10px;
+}
+
+.maitrise-valeur {
+  display: grid;
+  place-items: center;
+  min-width: 64px;
+  height: 46px;
+  padding: 0 10px;
+  border: 1.5px solid var(--bord);
+  border-radius: 4px 4px 20px 20px;
+  font-family: var(--titre);
+  font-size: 1.5rem;
+}
+
+.bloc-inspiration {
+  align-items: center;
+  gap: 4px;
+  min-height: 108px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.bloc-inspiration .icone {
+  color: var(--epuise);
+}
+
+.bloc-inspiration.active .icone {
+  color: var(--accent);
+}
+
+.bloc-inspiration .note {
+  text-align: center;
+  font-size: 0.7rem;
+}
+
+/* Récit : Aspect, Passé et personnalité */
+.recit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px 14px;
+  line-height: 1.5;
+  font-size: 0.92rem;
+}
+
+.recit-trait {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--trait);
+}
+
+.zone-notes,
+textarea.champ,
+input.champ,
+select.champ {
+  background-color: #fffdf6;
+  border-color: var(--bord);
+  color: var(--texte);
+}
+
+/* Petits ajustements de couleur sur papier */
+.pv-jauge span.blesse {
+  background: linear-gradient(90deg, #a8741f, #c99234);
+}
+
+.pv-actuels,
+.chiffre {
+  color: var(--texte);
+}
+
+.chiffre.dispo {
+  color: var(--dispo);
+}
+
+.chiffre.epuise {
+  color: var(--epuise);
+}
+
+.barre button.actif {
+  color: var(--accent);
+}
+
+.barre button span {
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.voile {
+  background: rgba(50, 38, 24, 0.45);
 }

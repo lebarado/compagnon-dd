@@ -51,7 +51,7 @@ function Bloc({ titre, icone, note, children, className = '' }: { titre: ReactNo
 }
 
 /** Armes équipées (Sac) avec bonus d'attaque et dégâts, puis mains nues (p. 362). */
-function Armes({ p }: { p: Personnage }) {
+export function Armes({ p }: { p: Personnage }) {
   const armes = p.inventaire.flatMap((o) => {
     const a = o.equipe ? armeDe(o.ref) : undefined
     return a ? [{ uid: o.uid, nom: o.nom, ...attaqueArme(p, a) }] : []

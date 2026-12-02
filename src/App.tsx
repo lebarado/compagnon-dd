@@ -15,6 +15,8 @@ import { Personnages } from './ecrans/Personnages'
 import { ImportPack } from './ecrans/ImportPack'
 import { Icone } from './composants/Icone'
 import { useSession } from './etat/useSession'
+import { lireRecit } from './composants/Recit'
+import { Feuille } from './composants/Feuille'
 
 type IdOnglet = 'perso' | 'combat' | 'sorts' | 'sac' | 'carnet' | 'regles'
 type Vue = 'onglets' | 'creation' | 'personnages' | 'pack'
@@ -32,6 +34,12 @@ export function App() {
   const [actif, setActif] = useState<string | null>(initial.actif)
   const [onglet, setOnglet] = useState<IdOnglet>('perso')
   const [vue, setVue] = useState<Vue>('onglets')
+  // Récit reçu par un lien (#recit=…) : proposé au personnage affiché.
+  const [recitRecu, setRecitRecu] = useState(() => lireRecit(window.location.hash))
+  const oublierRecit = () => {
+    history.replaceState(null, '', window.location.pathname + window.location.search)
+    setRecitRecu(null)
+  }
 
   useEffect(() => {
     chargerPack().then((p) => {
@@ -115,6 +123,28 @@ export function App() {
       {courant === 'sac' && <Sac p={p} dispatch={dispatch} />}
       {courant === 'carnet' && <Carnet p={p} dispatch={dispatch} session={session} />}
       {courant === 'regles' && <Encyclopedie p={p} />}
+      {recitRecu && (
+        <Feuille titre="Récit reçu" onFermer={oublierRecit}>
+          <p>
+            Ajouter l'aspect, le passé et la personnalité{recitRecu.nom ? ` de ${recitRecu.nom}` : ''} à la fiche de <strong>{p.nom}</strong> ? Le récit actuel sera remplacé.
+          </p>
+          <div className="ligne-boutons">
+            <button className="bouton" onClick={oublierRecit}>
+              Non
+            </button>
+            <button
+              className="bouton principal"
+              onClick={() => {
+                dispatch({ type: 'recit', recit: recitRecu.recit })
+                oublierRecit()
+                setOnglet('perso')
+              }}
+            >
+              Ajouter
+            </button>
+          </div>
+        </Feuille>
+      )}
       <nav className="barre" aria-label="Écrans" style={{ gridTemplateColumns: `repeat(${onglets.length}, 1fr)` }}>
         {onglets.map((o) => (
           <button key={o.id} className={o.id === courant ? 'actif' : ''} aria-current={o.id === courant ? 'page' : undefined} onClick={() => setOnglet(o.id)}>

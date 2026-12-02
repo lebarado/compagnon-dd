@@ -52,8 +52,8 @@ Le PDF (`reference/manuel-des-joueurs-2024.pdf`, scan) ne doit jamais être lu e
 
 - Un écran = une intention. 5 à 7 éléments visibles au plus ; le reste se déplie.
 - En combat : seulement ce qui est faisable maintenant. Un titre, le coût, le dé. L'explication est à un appui et se referme facilement.
-- Boutons d'au moins 48 px, usage à une main, thème sombre par défaut.
-- Une couleur d'accent (or), une pour « disponible », une pour « épuisé ». Thème « taverne » (`src/styles-theme.css`, police Cinzel pour titres et chiffres) ; icônes game-icons.net (CC BY 3.0) extraites par `node tools/icones.mjs` dans `src/composants/icones-data.ts`, emblème de classe comme portrait.
+- Boutons d'au moins 48 px, usage à une main.
+- Une couleur d'accent (rouge), une pour « disponible », une pour « épuisé ». Thème « feuille de personnage » du manuel 2024 (p. 34-35) : papier crème, cadres à double trait et coins biseautés, intitulés en capitales (`src/styles-theme.css`, Cinzel pour le nom et les chiffres). Écran Perso organisé comme la feuille : cartouche, caractéristiques en deux colonnes avec JS et compétences, encadrés Aspect / Passé et personnalité (`src/composants/Recit.tsx`, importable par un lien `#recit=`). Icônes game-icons.net (CC BY 3.0) extraites par `node tools/icones.mjs` dans `src/composants/icones-data.ts`, emblème de classe comme portrait.
 - PV : composant partagé `src/composants/PointsDeVie.tsx` (Perso et Combat), avec la Concentration en cours et le rappel du JS Con après des dégâts.
 
 ## Groupe et session

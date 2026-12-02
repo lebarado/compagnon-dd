@@ -68,6 +68,19 @@ export interface Personnage {
   concentration: { id: string; nom: string } | null
   /** Coéquipiers connus : saisis à la main ou reçus d'une session. */
   equipe: Coequipier[]
+  /** Aspect, passé et personnalité : le récit du joueur, texte libre. */
+  recit?: Recit
+}
+
+/** Encadrés « Aspect » et « Passé et personnalité » de la fiche (p. 35). */
+export interface Recit {
+  aspect: string
+  passe: string
+  personnalite: string
+  ideal: string
+  lien: string
+  defaut: string
+  alignement: string
 }
 
 /** Ce qu'un joueur montre aux autres : ce qui se voit à la table, rien de sa fiche. */
@@ -162,6 +175,7 @@ export type Action =
   | { type: 'note'; note: Note }
   | { type: 'retirerNote'; id: string }
   | { type: 'langues'; langues: string[] }
+  | { type: 'recit'; recit: Recit }
   | { type: 'concentration'; valeur: { id: string; nom: string } | null }
   | { type: 'coequipier'; coequipier: Coequipier }
   | { type: 'retirerCoequipier'; id: string }
@@ -404,6 +418,8 @@ export function reducteur(p: Personnage | null, a: Action): Personnage | null {
     }
     case 'retirerNote':
       return { ...p, notes: p.notes.filter((n) => n.id !== a.id) }
+    case 'recit':
+      return { ...p, recit: a.recit }
     case 'langues':
       return { ...p, langues: a.langues }
     case 'concentration':

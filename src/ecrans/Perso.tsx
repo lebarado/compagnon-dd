@@ -1,5 +1,5 @@
 import { useState, type Dispatch } from 'react'
-import { CARACS, regles } from '../regles/pack'
+import { regles } from '../regles/pack'
 import {
   aptitudesAcquises,
   bonusMaitrise,
@@ -26,7 +26,7 @@ import {
   visionNoir,
   vitesse,
 } from '../regles/calculs'
-import { abrevCarac, metres, nomCarac } from '../regles/noms'
+import { metres, nomCarac } from '../regles/noms'
 import type { Action, Personnage } from '../etat/personnage'
 import { NIVEAU_MAX } from '../etat/personnage'
 import { ChoixDe, Feuille, FeuilleRegle, LigneRegle, type Affichable } from '../composants/Feuille'
@@ -35,6 +35,9 @@ import { PointsDeVie } from '../composants/PointsDeVie'
 import { appliquer, ficheComplete, FormulaireFiche, valeursDe, type ValeursFiche } from '../composants/FormulaireFiche'
 import { ChoixLangues, languesConnues } from '../composants/Langues'
 import { Embleme, Icone } from '../composants/Icone'
+import { RecitFiche } from '../composants/Recit'
+import { Armes } from './Combat'
+import type { IdCarac } from '../regles/types'
 
 interface Props {
   p: Personnage
@@ -208,38 +211,88 @@ function FeuilleFiche({ p, dispatch, onFermer }: { p: Personnage; dispatch: Disp
 export function Perso({ p, dispatch, onPersonnages }: Props) {
   const [feuille, setFeuille] = useState<'repos' | 'niveau' | 'fiche' | 'choix' | null>(null)
   const [regle, setRegle] = useState<(Affichable & { cle?: string }) | null>(null)
-  const [toutes, setToutes] = useState(false)
 
   const classe = classeDe(p)
   const sc = sousClasseDe(p)
+  const espece = regles.especes[p.espece]
+  const historique = regles.historiques[p.historique]
   const res = ressources(p).filter((r) => r.valeurMax > 0)
   const principale = ressourcePrincipale(p)
   const maitrisees = competencesMaitrisees(p)
   const exp = expertises(p)
-  const listeComp = regles.competences.liste.filter((c) => toutes || maitrisees.includes(c.id))
   const attente = choixEnAttente(p)
   const sourcesParId = new Map(sources(p).map((s) => [s.regle.id + '|' + s.regle.nom, s]))
+  const traits = traitsEtAptitudes(p)
+  const groupes: { titre: string; liste: typeof traits }[] = [
+    { titre: 'Aptitudes de classe', liste: traits.filter((r) => r.origine === 'classe' || r.origine === 'sous-classe' || (r.origine === 'choix' && !regles.dons[r.id])) },
+    { titre: "Traits d'espèce", liste: traits.filter((r) => r.origine === 'espece') },
+    { titre: 'Dons', liste: traits.filter((r) => r.origine === 'historique' || (r.origine === 'choix' && !!regles.dons[r.id])) },
+  ]
+  const desRestants = p.niveau - p.desDeVieDepenses
+
+  const blocCarac = (id: IdCarac) => (
+    <div key={id} className="bloc-carac">
+      <span className="titre-carac">{nomCarac(id)}</span>
+      <div className="medaillon">
+        <strong>{formatMod(mod(p, id))}</strong>
+        <span className="valeur" aria-label="valeur">
+          {valeurCarac(p, id)}
+        </span>
+      </div>
+      <ul className="lignes-carac">
+        <li className={`ligne-js ${maitriseSauvegarde(p, id) ? 'maitrise' : ''}`}>
+          <i className="rond" aria-hidden="true" />
+          <b>{formatMod(sauvegarde(p, id))}</b>
+          <span>Jet de sauvegarde</span>
+        </li>
+        {regles.competences.liste
+          .filter((c) => c.carac === id)
+          .map((c) => (
+            <li key={c.id} className={`${maitrisees.includes(c.id) ? 'maitrise' : ''} ${exp.includes(c.id) ? 'expertise' : ''}`}>
+              <i className="rond" aria-hidden="true" />
+              <b>{formatMod(competence(p, c.id))}</b>
+              <span>{c.nom}</span>
+            </li>
+          ))}
+      </ul>
+    </div>
+  )
 
   return (
-    <main className="ecran">
-      <header className="tete">
-        <button className="titre-perso" onClick={onPersonnages}>
-          <Embleme classe={p.classe} espece={p.espece} />
-          <span className="titre-texte">
-          <h1>{p.nom}</h1>
-          <p className="sous-titre">
-            {regles.especes[p.espece]?.nom} · {classe.nom} {p.niveau}
-            {sc ? ` (${sc.nom})` : ''} · {regles.historiques[p.historique]?.nom}
-          </p>
-          </span>
-        </button>
+    <main className="ecran fiche-perso">
+      <header className="cartouche">
+        <div className="cartouche-haut">
+          <button className="titre-perso" onClick={onPersonnages}>
+            <Embleme classe={p.classe} espece={p.espece} />
+            <span className="titre-texte">
+              <h1>{p.nom}</h1>
+              <span className="etiquette">Nom du personnage</span>
+            </span>
+          </button>
+          <div className="niveau-rond" aria-label={`Niveau ${p.niveau}`}>
+            <strong>{p.niveau}</strong>
+            <span className="etiquette">Niveau</span>
+          </div>
+        </div>
+        <dl className="cartouche-champs">
+          <div>
+            <dd>{historique?.nom}</dd>
+            <dt className="etiquette">Historique</dt>
+          </div>
+          <div>
+            <dd>{classe.nom}</dd>
+            <dt className="etiquette">Classe</dt>
+          </div>
+          <div>
+            <dd>{espece?.nom}</dd>
+            <dt className="etiquette">Espèce</dt>
+          </div>
+          <div>
+            <dd>{sc?.nom ?? '—'}</dd>
+            <dt className="etiquette">Sous-classe</dt>
+          </div>
+        </dl>
         <div className="actions-tete">
-          {principale && (
-            <button className="bouton discret avec-icone inspiration" aria-pressed={p.inspiration} onClick={() => dispatch({ type: 'inspiration' })}>
-              <Icone nom="inspiration" taille={20} />
-              Inspi.
-            </button>
-          )}
           <button className="bouton discret avec-icone" onClick={() => setFeuille('repos')}>
             <Icone nom="repos" taille={20} />
             Repos
@@ -247,7 +300,7 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
           {p.niveau < NIVEAU_MAX && (
             <button className="bouton discret avec-icone" onClick={() => setFeuille('niveau')}>
               <Icone nom="niveau" taille={20} />
-              Niv. +
+              Niveau +
             </button>
           )}
         </div>
@@ -262,14 +315,12 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
       <PointsDeVie p={p} dispatch={dispatch} />
 
       <section className="tuiles">
-        <div className="tuile">
-          <Icone nom="ca" taille={64} className="filigrane" />
-          <span className="etiquette">CA</span>
+        <div className="tuile tuile-ca">
+          <span className="etiquette">Classe d'armure</span>
           <span className="chiffre">{classeArmure(p)}</span>
         </div>
         {principale ? (
           <div className="tuile">
-            <Icone nom="ressource" taille={64} className="filigrane" />
             <span className="etiquette">{principale.nom}</span>
             <span className={`chiffre ${ressourceRestante(p, principale.id) === 0 ? 'epuise' : 'dispo'}`}>
               {ressourceRestante(p, principale.id)}
@@ -285,75 +336,60 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
             </div>
           </div>
         ) : (
-          <button className={`tuile ${p.inspiration ? 'tuile-active' : ''}`} onClick={() => dispatch({ type: 'inspiration' })} aria-pressed={p.inspiration}>
-            <Icone nom="inspiration" taille={64} className="filigrane" />
-            <span className="etiquette">Inspiration</span>
-            <span className={`chiffre ${p.inspiration ? 'dispo' : 'epuise'}`}>{p.inspiration ? '★' : '☆'}</span>
-            <span className="note">p. 368</span>
-          </button>
+          <div className="tuile">
+            <span className="etiquette">Dés de vie</span>
+            <span className={`chiffre ${desRestants === 0 ? 'epuise' : ''}`}>
+              {desRestants}
+              <small> / {p.niveau}</small>
+            </span>
+            <span className="note">d{classe.deDeVie} · repos court</span>
+          </div>
         )}
       </section>
 
-      <section className="bandeau">
+      <section className="bandeau quatre">
         <div>
-          <span className="etiquette"><Icone nom="vitesse" taille={16} /> Vitesse</span>
+          <span className="etiquette">Initiative</span>
+          <strong>{formatMod(initiative(p))}</strong>
+        </div>
+        <div>
+          <span className="etiquette">Vitesse</span>
           <strong>{metres(vitesse(p))}</strong>
         </div>
         <div>
-          <span className="etiquette"><Icone nom="des" taille={16} /> Maîtrise</span>
-          <strong>{formatMod(bonusMaitrise(p.niveau))}</strong>
+          <span className="etiquette">Taille</span>
+          <strong>{espece?.taille}</strong>
         </div>
         <div>
-          <span className="etiquette"><Icone nom="initiative" taille={16} /> Initiative</span>
-          <strong>{formatMod(initiative(p))}</strong>
+          <span className="etiquette">Perc. passive</span>
+          <strong>{perceptionPassive(p)}</strong>
         </div>
       </section>
 
-      <section className="caracs" aria-label="Caractéristiques">
-        {CARACS.map((id) => (
-          <div key={id} title={nomCarac(id)}>
-            <span className="etiquette">{abrevCarac(id)}</span>
-            <strong>{formatMod(mod(p, id))}</strong>
-            <span className="note">{valeurCarac(p, id)}</span>
+      <section className="grille-caracs" aria-label="Caractéristiques, jets de sauvegarde et compétences">
+        <div className="colonne-caracs">
+          <div className="bloc-carac bloc-maitrise">
+            <span className="titre-carac">Bonus de maîtrise</span>
+            <strong className="maitrise-valeur">{formatMod(bonusMaitrise(p.niveau))}</strong>
           </div>
-        ))}
+          {(['for', 'dex', 'con'] as IdCarac[]).map(blocCarac)}
+          <button className={`bloc-carac bloc-inspiration ${p.inspiration ? 'active' : ''}`} aria-pressed={p.inspiration} onClick={() => dispatch({ type: 'inspiration' })}>
+            <span className="titre-carac">Inspiration héroïque</span>
+            <Icone nom="inspiration" taille={34} />
+            <span className="note">{p.inspiration ? 'à dépenser' : 'touche si le MD t’en donne'}</span>
+          </button>
+        </div>
+        <div className="colonne-caracs">{(['int', 'sag', 'cha'] as IdCarac[]).map(blocCarac)}</div>
       </section>
 
       <details className="depliant">
-        <summary>Jets de sauvegarde</summary>
-        <ul className="liste">
-          {CARACS.map((id) => (
-            <li key={id} className={maitriseSauvegarde(p, id) ? 'maitrise' : ''}>
-              <span>{nomCarac(id)}</span>
-              <strong>{formatMod(sauvegarde(p, id))}</strong>
-            </li>
-          ))}
-        </ul>
+        <summary>Armes et attaques</summary>
+        <div className="recit">
+          <Armes p={p} />
+        </div>
       </details>
 
-      <details className="depliant">
-        <summary>Compétences</summary>
-        <ul className="liste">
-          {listeComp.map((c) => (
-            <li key={c.id} className={maitrisees.includes(c.id) ? 'maitrise' : ''}>
-              <span>
-                {c.nom}
-                {exp.includes(c.id) && <small className="dispo"> expertise</small>}
-              </span>
-              <strong>{formatMod(competence(p, c.id))}</strong>
-            </li>
-          ))}
-          <li>
-            <span>Perception passive</span>
-            <strong>{perceptionPassive(p)}</strong>
-          </li>
-        </ul>
-        <button className="bouton discret large" onClick={() => setToutes(!toutes)}>
-          {toutes ? 'Seulement les maîtrisées' : 'Toutes les compétences'}
-        </button>
-      </details>
-
-      {(res.length > 0 || p.niveau > 0) && (
+      {(res.length > 0 || principale) && (
         <details className="depliant">
           <summary>Ressources et dés de vie</summary>
           <ul className="liste">
@@ -371,19 +407,41 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
             <li>
               <span>Dés de vie (d{classe.deDeVie})</span>
               <strong>
-                {p.niveau - p.desDeVieDepenses}/{p.niveau}
+                {desRestants}/{p.niveau}
               </strong>
             </li>
           </ul>
         </details>
       )}
 
+      {groupes
+        .filter((g) => g.liste.length > 0)
+        .map((g) => (
+          <details key={g.titre} className="depliant">
+            <summary>{g.titre}</summary>
+            <ul className="liste regles">
+              {g.liste.map((r) => (
+                <LigneRegle key={`${r.id}|${r.nom}`} titre={r.nom} sous={r.resume} page={r.page} onClick={() => setRegle({ ...r, cle: sourcesParId.get(r.id + '|' + r.nom)?.cle })} />
+              ))}
+            </ul>
+          </details>
+        ))}
+
       <details className="depliant">
-        <summary>Traits et aptitudes</summary>
-        <ul className="liste regles">
-          {traitsEtAptitudes(p).map((r) => (
-            <LigneRegle key={`${r.id}|${r.nom}`} titre={r.nom} sous={r.resume} page={r.page} onClick={() => setRegle({ ...r, cle: sourcesParId.get(r.id + '|' + r.nom)?.cle })} />
-          ))}
+        <summary>Formations et maîtrises</summary>
+        <ul className="liste">
+          <li>
+            <span>Armures</span>
+            <strong>{classe.maitrises.armures.length ? classe.maitrises.armures.join(', ') : 'Aucune'}</strong>
+          </li>
+          <li>
+            <span>Armes</span>
+            <strong>{classe.maitrises.armes}</strong>
+          </li>
+          <li>
+            <span>Outils</span>
+            <strong>{[historique?.outils, classe.maitrises.outils].filter(Boolean).join(' ; ')}</strong>
+          </li>
         </ul>
       </details>
 
@@ -410,6 +468,8 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
           </fieldset>
         )}
       </details>
+
+      <RecitFiche p={p} dispatch={dispatch} />
 
       <button className="bouton discret large" onClick={() => setFeuille('fiche')}>
         Modifier la fiche
