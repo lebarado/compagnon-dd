@@ -20,3 +20,10 @@ describe('récit du personnage', () => {
     expect(p.recit?.alignement).toBe('Neutre bon')
   })
 })
+
+describe('récit collé', () => {
+  it('accepte le code seul', () => {
+    const code = encoderRecit('René', { ...recitVide(), alignement: 'Neutre bon' })
+    expect(lireRecit(code)?.recit.alignement).toBe('Neutre bon')
+  })
+})

@@ -48,6 +48,16 @@ export function App() {
     })
   }, [])
 
+  // Lien ouvert alors que l'app est déjà affichée : seul le fragment change, sans rechargement.
+  useEffect(() => {
+    const surFragment = () => {
+      const lu = lireRecit(window.location.hash)
+      if (lu) setRecitRecu(lu)
+    }
+    window.addEventListener('hashchange', surFragment)
+    return () => window.removeEventListener('hashchange', surFragment)
+  }, [])
+
   useEffect(() => {
     enregistrerTous(personnages, actif)
   }, [personnages, actif])

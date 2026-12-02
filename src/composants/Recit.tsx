@@ -23,7 +23,9 @@ export function encoderRecit(nom: string, recit: Recit): string {
 }
 
 export function lireRecit(fragment: string): { nom: string; recit: Recit } | null {
-  const m = /recit=([A-Za-z0-9_-]+)/.exec(fragment)
+  // Un lien complet (…#recit=CODE) ou le code seul, collé tel quel.
+  const texte = fragment.replace(/\s+/g, '')
+  const m = /recit=([A-Za-z0-9_-]+)/.exec(texte) ?? /^([A-Za-z0-9_-]{20,})$/.exec(texte)
   if (!m) return null
   try {
     const binaire = atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))
@@ -56,8 +58,26 @@ function Texte({ texte }: { texte: string }) {
 
 function FeuilleRecit({ p, dispatch, onFermer }: { p: Personnage; dispatch: Dispatch<Action>; onFermer: () => void }) {
   const [r, setR] = useState<Recit>(() => ({ ...recitVide(), ...p.recit }))
+  const [colle, setColle] = useState('')
+  const lu = colle.trim() ? lireRecit(colle) : null
   return (
     <Feuille titre="Aspect, passé et personnalité" onFermer={onFermer}>
+      <label className="champ-fiche">
+        <span className="etiquette">Coller un lien de récit</span>
+        <input className="champ" value={colle} placeholder="https://…#recit=…" onChange={(e) => setColle(e.target.value)} autoComplete="off" />
+        {colle.trim() && !lu && <small className="aide">Ce lien n'est pas un récit lisible : vérifie qu'il est copié en entier.</small>}
+      </label>
+      {lu && (
+        <button
+          className="bouton principal large"
+          onClick={() => {
+            setR(lu.recit)
+            setColle('')
+          }}
+        >
+          Remplir avec le récit{lu.nom ? ` de ${lu.nom}` : ''}
+        </button>
+      )}
       {CHAMPS.map((c) => (
         <label key={c.id} className="champ-fiche">
           <span className="etiquette">{c.nom}</span>
