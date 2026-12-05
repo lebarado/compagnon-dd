@@ -19,6 +19,7 @@ import type { Sort } from '../regles/types'
 import type { Action, Personnage } from '../etat/personnage'
 import type { Place } from '../etat/combat'
 import { Feuille } from '../composants/Feuille'
+import { Bulle, nouveautesDe } from '../composants/Nouveautes'
 import { aLeStyle, ChoixRangement, etiquetteDegats, etiquetteStyles, grouperSorts, IconeStyle, LigneSort, niveauCourt, packAvecStyles, PucesStyle, type Rangement } from '../composants/StylesSorts'
 
 export function ligneSort(s: Sort): string {
@@ -141,6 +142,7 @@ function FeuillePreparer({ p, dispatch, onFermer }: { p: Personnage; dispatch: D
 }
 
 export function Sorts({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Action> }) {
+  const nv = nouveautesDe(p, dispatch)
   const [ouvert, setOuvert] = useState<Sort | null>(null)
   const [preparer, setPreparer] = useState(false)
   const [choixRangement, setRangement] = useState<Rangement>(() => {
@@ -162,22 +164,26 @@ export function Sorts({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Actio
         <div>
           <h1>Sorts</h1>
           {inc && (
-            <p className="sous-titre">
+            <p className="sous-titre avec-bulle" onClick={() => nv.vu('dd-sorts')}>
+              <Bulle visible={nv.a('dd-sorts')} enLigne />
               DD {ddSorts(p)} · attaque {formatMod(attaqueSorts(p))} · {regles.caracteristiques.liste.find((c) => c.id === inc.carac)?.nom}
             </p>
           )}
         </div>
         {inc && (
-          <button className="bouton discret" onClick={() => setPreparer(true)}>
+          <button className="bouton discret avec-bulle" onClick={() => (nv.vu('preparer'), setPreparer(true))}>
+            <Bulle visible={nv.a('preparer')} />
             Préparer
           </button>
         )}
       </header>
 
       {emplacements(p).length > 0 && (
-        <section className="case">
+        <section className="case" onClickCapture={() => nv.vu('emplacements')}>
           <header className="case-tete">
-            <h2>Emplacements</h2>
+            <h2>
+              Emplacements <Bulle visible={nv.a('emplacements')} enLigne />
+            </h2>
           </header>
           <ul className="liste">
             {emplacements(p).map((e) => {

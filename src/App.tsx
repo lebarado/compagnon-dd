@@ -14,6 +14,7 @@ import { Creation } from './ecrans/Creation'
 import { Personnages } from './ecrans/Personnages'
 import { ImportPack } from './ecrans/ImportPack'
 import { Icone } from './composants/Icone'
+import { Bulle } from './composants/Nouveautes'
 import { useSession } from './etat/useSession'
 import { lireRecit } from './composants/Recit'
 import { Feuille } from './composants/Feuille'
@@ -160,6 +161,7 @@ export function App() {
           <button key={o.id} className={o.id === courant ? 'actif' : ''} aria-current={o.id === courant ? 'page' : undefined} onClick={() => setOnglet(o.id)}>
             <Icone nom={o.id} taille={24} />
             <span>{o.nom}</span>
+            <Bulle visible={(p.nouveautes?.liste ?? []).some((n) => n.ecran === o.id)} />
           </button>
         ))}
       </nav>

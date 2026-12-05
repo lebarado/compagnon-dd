@@ -5,6 +5,7 @@ import {
   bmDe,
   bonusMaitrise,
   classeArmureCalculee,
+  pvMaxCalcule,
   mainsNues,
   vitesseCalculee,
   choixEnAttente,
@@ -42,6 +43,8 @@ import { Embleme, Icone } from '../composants/Icone'
 import { RecitFiche } from '../composants/Recit'
 import { Champ, decimal, entier, FeuilleOptions, FeuilleValeur, type ConfigValeur } from '../composants/Modifiable'
 import { Armes } from './Combat'
+import { nouveautesNiveau, type Nouveaute } from '../regles/niveau'
+import { Bulle, CarteNouveaute, FeuilleNouveautes, nouveautesDe } from '../composants/Nouveautes'
 import type { IdCarac } from '../regles/types'
 
 interface Props {
@@ -131,26 +134,42 @@ function FeuilleRepos({ p, dispatch, onFermer }: { p: Personnage; dispatch: Disp
   )
 }
 
-/** Passage au niveau suivant (p. 42) : aptitudes gagnées, sous-classe, points de vie. */
+/**
+ * Passage au niveau suivant (p. 42), en revue : rien ne change tant que le niveau n'est pas validé.
+ * Sous-classe si besoin, puis chaque nouveauté l'une après l'autre, puis les points de vie.
+ */
 function FeuilleNiveau({ p, dispatch, onFermer }: { p: Personnage; dispatch: Dispatch<Action>; onFermer: () => void }) {
   const classe = classeDe(p)
   const suivant = p.niveau + 1
   const [sousClasse, setSousClasse] = useState<string | null>(p.sousClasse)
+  const [etape, setEtape] = useState(0)
   const [jet, setJet] = useState(false)
   const [detail, setDetail] = useState<Affichable | null>(null)
   const futur: Personnage = { ...p, niveau: suivant, sousClasse }
-  const nouvelles = aptitudesAcquises(futur).filter((a) => a.niveau === suivant)
-  const besoinSousClasse = suivant >= classe.niveauSousClasse && !sousClasse
+  const aptitudes = new Map(aptitudesAcquises(futur).map((a) => [`apt:${a.cle}`, a]))
+  const liste = nouveautesNiveau(p, futur).filter((n) => n.id !== 'pv' && n.id !== 'sous-classe')
+  const choixSousClasse = suivant >= classe.niveauSousClasse && !p.sousClasse
+  // Étapes : [sous-classe], nouveautés…, points de vie.
+  const etapes: ('sous-classe' | Nouveaute | 'pv')[] = [...(choixSousClasse ? ['sous-classe' as const] : []), ...liste, 'pv']
+  const courante = etapes[Math.min(etape, etapes.length - 1)]
   const fixe = classe.deDeVie / 2 + 1
+  const con = mod(p, 'con')
   const valider = (pv: number | 'fixe') => {
     dispatch({ type: 'niveau', pv, sousClasse })
     onFermer()
   }
+  const suivante = () => setEtape(etape + 1)
+  const detailNouveaute = typeof courante === 'object' ? (aptitudes.get(courante.id)?.detail ?? []).filter((d) => d.trim() !== courante.texte?.trim()) : []
   return (
     <Feuille titre={`Niveau ${suivant}`} onFermer={onFermer}>
-      {suivant >= classe.niveauSousClasse && !p.sousClasse && (
+      <div className="etapes-niveau" aria-label={`Étape ${etape + 1} sur ${etapes.length}`}>
+        {etapes.map((_, i) => (
+          <span key={i} className={i < etape ? 'faite' : i === etape ? 'courante' : ''} />
+        ))}
+      </div>
+      {courante === 'sous-classe' && (
         <fieldset className="bloc">
-          <legend>Sous-classe</legend>
+          <legend>Choisis ta sous-classe</legend>
           <ul className="liste-choix">
             {Object.entries(classe.sousClasses).map(([id, sc]) => (
               <li key={id} className={sousClasse === id ? 'choisi' : ''}>
@@ -164,27 +183,58 @@ function FeuilleNiveau({ p, dispatch, onFermer }: { p: Personnage; dispatch: Dis
               </li>
             ))}
           </ul>
+          <button className="bouton principal large" disabled={!sousClasse} onClick={suivante}>
+            Continuer
+          </button>
         </fieldset>
       )}
-      <ul className="liste regles">
-        {nouvelles.map((a) => (
-          <LigneRegle key={a.cle} titre={a.nom} sous={a.resume} page={a.page} onClick={() => setDetail(a)} />
-        ))}
-        <li>
-          <span className="aide">Bonus de maîtrise {formatMod(bonusMaitrise(suivant))}. Les choix éventuels se font ensuite sur la fiche.</span>
-        </li>
-      </ul>
-      <p className="aide">
-        Points de vie : valeur fixe {fixe} {formatMod(mod(p, 'con'))}, ou ton d{classe.deDeVie} {formatMod(mod(p, 'con'))} (p. 42).
-      </p>
-      <div className="ligne-boutons">
-        <button className="bouton" disabled={besoinSousClasse} onClick={() => setJet(true)}>
-          J'ai lancé le dé
-        </button>
-        <button className="bouton principal" disabled={besoinSousClasse} onClick={() => valider('fixe')}>
-          Valeur fixe
-        </button>
-      </div>
+      {typeof courante === 'object' && (
+        <>
+          <p className="etiquette">
+            Nouveauté {etapes.indexOf(courante) + 1 - (choixSousClasse ? 1 : 0)} sur {liste.length}
+          </p>
+          <CarteNouveaute n={courante}>
+            {detailNouveaute.length ? (
+              <ul className="detail-nouveaute">
+                {detailNouveaute.map((d, i) => (
+                  <li key={i}>{d}</li>
+                ))}
+              </ul>
+            ) : null}
+          </CarteNouveaute>
+          <div className="ligne-boutons">
+            <button className="bouton" onClick={() => setEtape(etape - 1)} disabled={etape === 0}>
+              Retour
+            </button>
+            <button className="bouton principal" onClick={suivante}>
+              Compris
+            </button>
+          </div>
+        </>
+      )}
+      {courante === 'pv' && (
+        <>
+          <CarteNouveaute
+            n={{ id: 'pv', ecran: 'perso', cible: 'pv', titre: 'Points de vie maximum', avant: String(pvMaxCalcule(p)), apres: String(pvMaxCalcule(futur)), texte: `Valeur fixe (${fixe} ${formatMod(con)}), ou lance ton d${classe.deDeVie} : le résultat ${formatMod(con)} remplace la valeur fixe. Un dé de vie de plus (p. 42).` }}
+          />
+          <p className="aide">
+            {liste.length ? `Tu as vu les ${liste.length} nouveautés.` : 'Pas d’autre nouveauté chiffrée à ce niveau.'} Rien n'est appliqué tant que tu n'as pas validé ; elles resteront ensuite marquées d'une pastille sur la fiche.
+          </p>
+          <div className="ligne-boutons">
+            <button className="bouton" onClick={() => setJet(true)}>
+              J'ai lancé le dé
+            </button>
+            <button className="bouton principal" onClick={() => valider('fixe')}>
+              Valider (fixe)
+            </button>
+          </div>
+          {etape > 0 && (
+            <button className="bouton discret large" onClick={() => setEtape(etape - 1)}>
+              Retour
+            </button>
+          )}
+        </>
+      )}
       {jet && <ChoixDe titre="Dé de vie" nombre={1} faces={classe.deDeVie} onResultat={valider} onFermer={() => setJet(false)} />}
       {detail && <FeuilleRegle regle={detail} onFermer={() => setDetail(null)} />}
     </Feuille>
@@ -301,7 +351,7 @@ function FeuilleAptitude({ aptitude, onValider, onRetirer, onFermer }: { aptitud
 }
 
 export function Perso({ p, dispatch, onPersonnages }: Props) {
-  const [feuille, setFeuille] = useState<'repos' | 'niveau' | 'fiche' | 'choix' | null>(null)
+  const [feuille, setFeuille] = useState<'repos' | 'niveau' | 'fiche' | 'choix' | 'nouveautes' | null>(null)
   const [regle, setRegle] = useState<(Affichable & { cle?: string }) | null>(null)
   const [valeur, setValeur] = useState<ConfigValeur | null>(null)
   const [competenceEditee, setCompetenceEditee] = useState<string | null>(null)
@@ -365,6 +415,7 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
   const maitrisees = competencesMaitrisees(p)
   const exp = expertises(p)
   const attente = choixEnAttente(p)
+  const nv = nouveautesDe(p, dispatch)
   const sourcesParId = new Map(sources(p).map((s) => [s.regle.id + '|' + s.regle.nom, s]))
   const traits = traitsEtAptitudes(p)
   const groupes: { groupe: AptitudeLibre['groupe']; liste: typeof traits }[] = [
@@ -453,21 +504,34 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
         </div>
       </header>
 
+      {nv.liste.length > 0 && (
+        <button className="bandeau-nouveautes" onClick={() => setFeuille('nouveautes')}>
+          <Bulle enLigne />
+          <span>
+            <strong>Niveau {p.nouveautes!.niveau}</strong> · {nv.liste.length} nouveauté{nv.liste.length > 1 ? 's' : ''} à repérer
+          </span>
+          <span className="page">Voir</span>
+        </button>
+      )}
+
       {attente.length > 0 && (
-        <button className="alerte" onClick={() => setFeuille('choix')}>
+        <button className="alerte avec-bulle" onClick={() => (nv.vu('choix'), setFeuille('choix'))}>
+          <Bulle visible={nv.a('choix')} />
           {attente.length} choix à faire <span className="page">{attente[0].choix.nom}</span>
         </button>
       )}
 
-      <PointsDeVie p={p} dispatch={dispatch} />
+      <PointsDeVie p={p} dispatch={dispatch} nouveau={nv.a('pv')} onVu={() => nv.vu('pv')} />
 
       <section className="tuiles">
-        <button className={`tuile tuile-ca ${fx('ca')}`} onClick={() => editerNombre("Classe d'armure", 'ca', classeArmureCalculee(p), String, "Une valeur fixée ne suit plus l'armure ni le bouclier équipés.")}>
+        <button className={`tuile tuile-ca avec-bulle ${fx('ca')}`} onClick={() => (nv.vu('ca'), editerNombre("Classe d'armure", 'ca', classeArmureCalculee(p), String, "Une valeur fixée ne suit plus l'armure ni le bouclier équipés."))}>
+          <Bulle visible={nv.a('ca')} />
           <span className="etiquette">Classe d'armure</span>
           <span className="chiffre">{classeArmure(p)}</span>
         </button>
         {principale ? (
-          <div className="tuile">
+          <div className="tuile avec-bulle" onClickCapture={() => nv.vu(`res:${principale.id}`)}>
+            <Bulle visible={nv.a(`res:${principale.id}`)} />
             <button className={`etiquette lien-modif ${f.ressources?.[principale.id] !== undefined ? 'fixe' : ''}`} onClick={() => editerRessource(principale.id, principale.nom)}>
               {principale.nom}
             </button>
@@ -501,7 +565,8 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
           <span className="etiquette">Initiative</span>
           <strong>{formatMod(initiative(p))}</strong>
         </button>
-        <button className={fx('vitesse')} onClick={() => editerNombre('Vitesse (en mètres)', 'vitesse', vitesseCalculee(p), String, undefined, decimal)}>
+        <button className={`avec-bulle ${fx('vitesse')}`} onClick={() => (nv.vu('vitesse'), editerNombre('Vitesse (en mètres)', 'vitesse', vitesseCalculee(p), String, undefined, decimal))}>
+          <Bulle visible={nv.a('vitesse')} />
           <span className="etiquette">Vitesse</span>
           <strong>{metres(vitesse(p))}</strong>
         </button>
@@ -517,7 +582,8 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
 
       <section className="grille-caracs" aria-label="Caractéristiques, jets de sauvegarde et compétences">
         <div className="colonne-caracs">
-          <button className={`bloc-carac bloc-maitrise ${fx('bm')}`} onClick={() => editerNombre('Bonus de maîtrise', 'bm', bonusMaitrise(p.niveau), formatMod, 'Une valeur fixée ne suit plus le niveau.')}>
+          <button className={`bloc-carac bloc-maitrise avec-bulle ${fx('bm')}`} onClick={() => (nv.vu('bm'), editerNombre('Bonus de maîtrise', 'bm', bonusMaitrise(p.niveau), formatMod, 'Une valeur fixée ne suit plus le niveau.'))}>
+            <Bulle visible={nv.a('bm')} />
             <span className="titre-carac">Bonus de maîtrise</span>
             <strong className="maitrise-valeur">{formatMod(bmDe(p))}</strong>
           </button>
@@ -531,8 +597,10 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
         <div className="colonne-caracs">{(['int', 'sag', 'cha'] as IdCarac[]).map(blocCarac)}</div>
       </section>
 
-      <details className="depliant">
-        <summary>Armes et attaques</summary>
+      <details className="depliant" onToggle={(e) => e.currentTarget.open && nv.vu('mains-nues')}>
+        <summary>
+          Armes et attaques <Bulle visible={nv.a('mains-nues')} enLigne />
+        </summary>
         <div className="recit">
           <Armes p={p} />
         </div>
@@ -553,8 +621,10 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
       </details>
 
       {(res.length > 0 || principale) && (
-        <details className="depliant">
-          <summary>Ressources et dés de vie</summary>
+        <details className="depliant" onToggle={(e) => e.currentTarget.open && nv.vu('res:')}>
+          <summary>
+            Ressources et dés de vie <Bulle visible={nv.a('res:')} enLigne />
+          </summary>
           <ul className="liste">
             {res.map((r) => (
               <Compteur
@@ -582,10 +652,23 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
         const libres = (p.aptitudesLibres ?? []).filter((a) => a.groupe === g.groupe)
         return (
           <details key={g.groupe} className="depliant">
-            <summary>{GROUPES_LIBRES[g.groupe]}</summary>
+            <summary>
+              {GROUPES_LIBRES[g.groupe]} <Bulle visible={g.liste.some((r) => nv.a(`apt:${r.id}`))} enLigne />
+            </summary>
             <ul className="liste regles">
               {g.liste.map((r) => (
-                <LigneRegle key={`${r.id}|${r.nom}`} titre={r.nom} sous={r.resume} page={r.page} onClick={() => setRegle({ ...r, cle: sourcesParId.get(r.id + '|' + r.nom)?.cle })} />
+                <LigneRegle
+                  key={`${r.id}|${r.nom}`}
+                  titre={
+                    <>
+                      {r.nom}
+                      {nv.a(`apt:${r.id}`) && <small className="nouveau"> nouveau</small>}
+                    </>
+                  }
+                  sous={r.resume}
+                  page={r.page}
+                  onClick={() => (nv.vu(`apt:${r.id}`), setRegle({ ...r, cle: sourcesParId.get(r.id + '|' + r.nom)?.cle }))}
+                />
               ))}
               {libres.map((a) => (
                 <LigneRegle key={a.id} titre={a.nom} sous={a.texte} droite={<span className="page">Modifier</span>} onClick={() => setAptitude({ a, nouvelle: false })} />
@@ -738,6 +821,7 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
         />
       )}
       {feuille === 'repos' && <FeuilleRepos p={p} dispatch={dispatch} onFermer={() => setFeuille(null)} />}
+      {feuille === 'nouveautes' && <FeuilleNouveautes p={p} dispatch={dispatch} onFermer={() => setFeuille(null)} />}
       {feuille === 'niveau' && <FeuilleNiveau p={p} dispatch={dispatch} onFermer={() => setFeuille(null)} />}
       {feuille === 'fiche' && <FeuilleFiche p={p} dispatch={dispatch} onFermer={() => setFeuille(null)} />}
       {feuille === 'choix' && <FeuilleChoix p={p} enAttente={attente} onChoix={(cle, valeurs) => dispatch({ type: 'choix', cle, valeurs })} onFermer={() => setFeuille(null)} />}

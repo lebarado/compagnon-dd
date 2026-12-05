@@ -4,9 +4,10 @@ import { pvMax } from '../regles/calculs'
 import type { Action, Personnage } from '../etat/personnage'
 import { FeuilleRegle, Pave } from './Feuille'
 import { Icone } from './Icone'
+import { Bulle } from './Nouveautes'
 
 /** PV : −1 / +1 en un appui, montant au pavé en touchant le chiffre ; jets contre la mort à 0 PV. */
-export function PointsDeVie({ p, dispatch, compact = false }: { p: Personnage; dispatch: Dispatch<Action>; compact?: boolean }) {
+export function PointsDeVie({ p, dispatch, compact = false, nouveau = false, onVu }: { p: Personnage; dispatch: Dispatch<Action>; compact?: boolean; nouveau?: boolean; onVu?: () => void }) {
   const [pave, setPave] = useState(false)
   const [regle, setRegle] = useState(false)
   /** DD du JS de Constitution à faire après des dégâts subis en Concentration. */
@@ -22,7 +23,8 @@ export function PointsDeVie({ p, dispatch, compact = false }: { p: Personnage; d
 
   return (
     <>
-      <section className={`pv ${compact ? 'compact' : ''}`} aria-label="Points de vie">
+      <section className={`pv avec-bulle ${compact ? 'compact' : ''}`} aria-label="Points de vie" onClickCapture={nouveau ? onVu : undefined}>
+        <Bulle visible={nouveau} />
         <button className="bouton rond grand degats" aria-label="Perdre 1 point de vie" disabled={p.pv === 0 && p.pvTemp === 0} onClick={() => degats(1)}>
           −
         </button>

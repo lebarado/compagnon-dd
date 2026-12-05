@@ -1,6 +1,7 @@
 import type { IdCarac } from '../regles/types'
 import { regles } from '../regles/pack'
 import { mod, pvMax, pvMaxCalcule, ressourceMax, ressources, emplacements } from '../regles/calculs'
+import { nouveautesNiveau, type Nouveaute } from '../regles/niveau'
 import { changerPhase, combatVierge, nouveauTour, retirerUn, type Case, type Demande, type Ennemi, type EtatCombat, type Phase, type Place, type Utilisation } from './combat'
 
 /** État d'un personnage, sauvegardé localement. Aucune règle ici : des choix et des compteurs. */
@@ -96,6 +97,8 @@ export interface Personnage {
   recit?: Recit
   /** Note de la session en cours : les ennemis ajoutés en combat s'y inscrivent. */
   sessionEnCours?: string
+  /** Ce que la dernière montée de niveau a changé et qui n'a pas encore été vu (bulles sur la fiche). */
+  nouveautes?: { niveau: number; liste: Nouveaute[] }
 }
 
 /**
@@ -243,6 +246,8 @@ export type Action =
   | { type: 'sessionEnCours'; id: string | null }
   /** Ennemis affrontés : inscrits dans la session en cours (créée si besoin). */
   | { type: 'rencontre'; nom: string; nombre: number }
+  /** Nouveautés de niveau vues : par cible, ou toutes (cibles absent). */
+  | { type: 'vu'; cibles?: string[] }
   | { type: 'langues'; langues: string[] }
   | { type: 'recit'; recit: Recit }
   /** Fixe (valeur) ou rend au calcul (undefined) des valeurs de la fiche. */
@@ -255,6 +260,16 @@ export type Action =
   | { type: 'coequipier'; coequipier: Coequipier }
   | { type: 'retirerCoequipier'; id: string }
   | { type: 'cartes'; cartes: CartePublique[] }
+
+/** Nouveautés encore à voir + celles du niveau suivant : un même chiffre garde son « avant » d'origine. */
+export function cumulerNouveautes(anciennes: Nouveaute[], nouvelles: Nouveaute[]): Nouveaute[] {
+  const parId = new Map(anciennes.map((n) => [n.id, n]))
+  for (const n of nouvelles) {
+    const ancienne = parId.get(n.id)
+    parId.set(n.id, ancienne?.avant !== undefined ? { ...n, avant: ancienne.avant } : n)
+  }
+  return [...parId.values()].filter((n) => n.avant === undefined || n.avant !== n.apres)
+}
 
 const borner = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 
@@ -493,12 +508,12 @@ export function reducteur(p: Personnage | null, a: Action): Personnage | null {
         sousClasse: a.sousClasse !== undefined ? a.sousClasse : p.sousClasse,
       }
       // PV max reporté de la fiche : on lui ajoute le gain de ce niveau, calculé comme d'habitude.
+      let r: Personnage
       if (p.fiche?.pvMax) {
         const gain = pvMaxCalcule(q) - pvMaxCalcule(p)
-        const r: Personnage = { ...q, fiche: { ...p.fiche, pvMax: p.fiche.pvMax + gain } }
-        return recadrer({ ...r, pv: p.pv + gain })
-      }
-      return recadrer({ ...q, pv: p.pv + (pvMax(q) - pvMax(p)) })
+        r = recadrer({ ...q, fiche: { ...p.fiche, pvMax: p.fiche.pvMax + gain }, pv: p.pv + gain })
+      } else r = recadrer({ ...q, pv: p.pv + (pvMax(q) - pvMax(p)) })
+      return { ...r, nouveautes: { niveau: r.niveau, liste: cumulerNouveautes(p.nouveautes?.liste ?? [], nouveautesNiveau(p, r)) } }
     }
     case 'choix': {
       const q = { ...p, choix: { ...p.choix, [a.cle]: a.valeurs } }
@@ -521,6 +536,12 @@ export function reducteur(p: Personnage | null, a: Action): Personnage | null {
     }
     case 'retirerNote':
       return { ...p, notes: p.notes.filter((n) => n.id !== a.id), sessionEnCours: p.sessionEnCours === a.id ? undefined : p.sessionEnCours }
+    case 'vu': {
+      if (!p.nouveautes) return p
+      const liste = a.cibles ? p.nouveautes.liste.filter((n) => !a.cibles!.includes(n.cible)) : []
+      if (liste.length === p.nouveautes.liste.length) return p
+      return { ...p, nouveautes: liste.length ? { ...p.nouveautes, liste } : undefined }
+    }
     case 'sessionEnCours':
       return { ...p, sessionEnCours: a.id ?? undefined }
     case 'rencontre': {

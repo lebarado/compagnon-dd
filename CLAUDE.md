@@ -49,6 +49,7 @@ Le PDF (`reference/manuel-des-joueurs-2024.pdf`, scan) ne doit jamais être lu e
 - `src/regles/types.ts` (schéma du pack), `pack.ts` (chargement, IndexedDB), `calculs.ts` (fonctions pures : caracs, CA, pv, ressources, sorts…), `options.ts` (options de combat), `formule.ts`, `equipement.ts`, `noms.ts`.
 - `src/etat/personnage.ts` (état v2, réducteur), `combat.ts` (tour en cours), `stockage.ts` (localStorage, export/import).
 - `src/ecrans/` : un fichier par écran ; `src/composants/Feuille.tsx` : panneau du bas.
+- Montée de niveau en revue (`FeuilleNiveau` dans `Perso.tsx`) : rien ne change avant « Valider ». Sous-classe, puis chaque nouveauté (`nouveautesNiveau` dans `src/regles/niveau.ts` : aptitudes, BM, PV, CA, vitesse, mains nues, ressources, emplacements, sorts, choix), puis les PV. Une fois validées, elles restent dans `Personnage.nouveautes` : pastilles rouges (`src/composants/Nouveautes.tsx`) sur l'onglet et l'élément concerné, retirées quand on le touche (action `vu`) ou par « Tout vu ».
 - Tests : `src/regles/*.test.ts`, `src/etat/*.test.ts`. Aucune régression à la montée de niveau.
 
 ## Contraintes de design (non négociables)

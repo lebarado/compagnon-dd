@@ -1790,3 +1790,111 @@ textarea.champ {
   font-size: 1rem;
   line-height: 1.45;
 }
+
+/* ---------- Nouveautés de niveau ---------- */
+.avec-bulle,
+.barre button {
+  position: relative;
+}
+.bulle {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface);
+  pointer-events: none;
+  z-index: 1;
+}
+.bulle.en-ligne {
+  position: static;
+  display: inline-block;
+  vertical-align: middle;
+  margin: 0 4px;
+  box-shadow: none;
+}
+.barre .bulle {
+  top: 4px;
+  right: calc(50% - 20px);
+}
+.bandeau-nouveautes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1.5px solid var(--accent);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--texte);
+  font: inherit;
+  text-align: left;
+}
+.bandeau-nouveautes > span:nth-child(2) {
+  flex: 1;
+}
+.ligne-regle small.nouveau {
+  display: inline;
+  color: var(--accent);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+}
+.etapes-niveau {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+  margin-bottom: 10px;
+}
+.etapes-niveau span {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--trait);
+}
+.etapes-niveau .faite {
+  background: var(--bronze);
+}
+.etapes-niveau .courante {
+  background: var(--accent);
+}
+.carte-nouveaute {
+  flex-shrink: 0;
+  padding: 14px;
+  border: 1.5px solid var(--bord);
+  border-radius: 6px;
+  background: var(--surface);
+  margin-bottom: 12px;
+}
+.carte-nouveaute h3 {
+  margin: 0 0 6px;
+  font-family: var(--titre);
+  font-size: 1.15rem;
+}
+.avant-apres {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 6px 0;
+  font-family: var(--titre);
+}
+.avant-apres .avant {
+  color: var(--discret);
+  font-size: 1.3rem;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.avant-apres strong {
+  color: var(--accent);
+  font-size: 2rem;
+}
+.detail-nouveaute {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
