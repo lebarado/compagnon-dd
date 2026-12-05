@@ -24,6 +24,29 @@ export interface Note {
   date: string
   /** Session : ennemis affrontés, ajoutés depuis l'écran Combat ou à la main. */
   rencontres?: Rencontre[]
+  /** Session : journal noté au fil de la partie, une ligne par fait. */
+  entrees?: Entree[]
+  /** Session : où l'on s'est arrêté (le « Précédemment » de la suivante). */
+  arret?: string
+  /** Session : ce qu'on prévoit, les pistes à suivre la prochaine fois. */
+  aFaire?: string
+  /** Quête : où elle en est (absent = en cours). */
+  statut?: 'en-cours' | 'reussie' | 'abandonnee'
+  /** PNJ : ce qu'il pense de nous (absent = inconnu). */
+  attitude?: 'allie' | 'neutre' | 'hostile'
+}
+
+/** Ce qu'on note pendant la partie. PNJ, lieu et quête renvoient à une fiche du carnet. */
+export type TypeEntree = 'fait' | 'pnj' | 'lieu' | 'quete' | 'indice' | 'butin'
+
+export interface Entree {
+  id: string
+  type: TypeEntree
+  texte: string
+  /** Fiche liée (PNJ, lieu, quête) : identifiant d'une note du carnet. */
+  fiche?: string
+  /** Marquée comme importante : reprise dans le « Précédemment ». */
+  important?: boolean
 }
 
 /** Un type d'ennemi affronté pendant une session (« Gobelin ×3 »), avec ce qu'on a appris. */
@@ -244,6 +267,15 @@ export type Action =
   | { type: 'retirerNote'; id: string }
   /** Commence une nouvelle session (note) et la rend courante ; null : aucune session en cours. */
   | { type: 'sessionEnCours'; id: string | null }
+  /**
+   * Une ligne du journal de la session en cours (créée si besoin). `nom` : la fiche PNJ, lieu ou quête
+   * à laquelle la relier, retrouvée par son nom ou créée.
+   */
+  | { type: 'entree'; entree: Omit<Entree, 'id' | 'fiche'>; nom?: string }
+  /** Modifie (ou retire, null) une ligne du journal d'une session. */
+  | { type: 'majEntree'; note: string; id: string; entree: Entree | null }
+  /** Termine la session en cours en notant où l'on s'est arrêté et ce qu'on prévoit. */
+  | { type: 'terminerSession'; arret?: string; aFaire?: string }
   /** Ennemis affrontés : inscrits dans la session en cours (créée si besoin). */
   | { type: 'rencontre'; nom: string; nombre: number }
   /** Nouveautés de niveau vues : par cible, ou toutes (cibles absent). */
@@ -400,6 +432,29 @@ function avecNouvelleSession(p: Personnage): Personnage {
   return { ...p, notes: [s, ...p.notes], sessionEnCours: s.id }
 }
 
+/** Fiche du carnet (PNJ, lieu, quête) portant ce nom, sans tenir compte de la casse ni des espaces autour. */
+export function ficheParNom(p: Personnage, categorie: Note['categorie'], nom: string): Note | undefined {
+  const cle = nom.trim().toLocaleLowerCase('fr')
+  return p.notes.find((n) => n.categorie === categorie && n.titre.trim().toLocaleLowerCase('fr') === cle)
+}
+
+/** Les lignes de journal qui parlent d'une fiche, de la plus récente session à la plus ancienne. */
+export function apparitions(p: Personnage, fiche: string): { session: Note; entree: Entree }[] {
+  return sessionsTriees(p).flatMap((s) => (s.entrees ?? []).filter((e) => e.fiche === fiche).map((entree) => ({ session: s, entree })))
+}
+
+/** Sessions, la plus récente d'abord (date, puis ordre de création). */
+export function sessionsTriees(p: Personnage): Note[] {
+  const sessions = p.notes.filter((n) => n.categorie === 'session')
+  return sessions.map((n, i) => ({ n, i })).sort((a, b) => b.n.date.localeCompare(a.n.date) || a.i - b.i).map((x) => x.n)
+}
+
+/** La dernière session terminée : de quoi faire le « Précédemment ». */
+export const derniereSession = (p: Personnage): Note | undefined => sessionsTriees(p).find((n) => n.id !== p.sessionEnCours)
+
+/** Quêtes encore ouvertes. */
+export const quetesOuvertes = (p: Personnage): Note[] => p.notes.filter((n) => n.categorie === 'quete' && (n.statut ?? 'en-cours') === 'en-cours')
+
 /** La note de la session en cours, si elle existe encore. */
 export const sessionCourante = (p: Personnage): Note | undefined => p.notes.find((n) => n.id === p.sessionEnCours)
 
@@ -544,6 +599,36 @@ export function reducteur(p: Personnage | null, a: Action): Personnage | null {
     }
     case 'sessionEnCours':
       return { ...p, sessionEnCours: a.id ?? undefined }
+    case 'entree': {
+      let q = p.notes.some((n) => n.id === p.sessionEnCours) ? p : avecNouvelleSession(p)
+      const entree: Entree = { ...a.entree, id: nouvelId(), texte: a.entree.texte.trim() }
+      const nom = a.nom?.trim()
+      if (nom && (a.entree.type === 'pnj' || a.entree.type === 'lieu' || a.entree.type === 'quete')) {
+        let fiche = ficheParNom(q, a.entree.type, nom)
+        if (!fiche) {
+          fiche = { id: nouvelId(), categorie: a.entree.type, titre: nom, texte: '', date: new Date().toISOString().slice(0, 10) }
+          q = { ...q, notes: [...q.notes, fiche] }
+        }
+        entree.fiche = fiche.id
+      }
+      if (!entree.texte && !entree.fiche) return p
+      return { ...q, notes: q.notes.map((n) => (n.id === q.sessionEnCours ? { ...n, entrees: [...(n.entrees ?? []), entree] } : n)) }
+    }
+    case 'majEntree':
+      return {
+        ...p,
+        notes: p.notes.map((n) =>
+          n.id === a.note ? { ...n, entrees: a.entree ? (n.entrees ?? []).map((e) => (e.id === a.id ? a.entree! : e)) : (n.entrees ?? []).filter((e) => e.id !== a.id) } : n,
+        ),
+      }
+    case 'terminerSession': {
+      const texte = (x?: string) => x?.trim() || undefined
+      return {
+        ...p,
+        sessionEnCours: undefined,
+        notes: p.notes.map((n) => (n.id === p.sessionEnCours ? { ...n, arret: texte(a.arret), aFaire: texte(a.aFaire) } : n)),
+      }
+    }
     case 'rencontre': {
       const q = p.notes.some((n) => n.id === p.sessionEnCours) ? p : avecNouvelleSession(p)
       return { ...q, notes: q.notes.map((n) => (n.id === q.sessionEnCours ? { ...n, rencontres: ajouterRencontre(n.rencontres ?? [], a.nom, a.nombre) } : n)) }
