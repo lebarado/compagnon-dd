@@ -5,7 +5,9 @@ import './styles.css'
 import './styles-moteur.css'
 import '@fontsource-variable/manrope'
 import '@fontsource-variable/bricolage-grotesque'
+import '@fontsource-variable/jetbrains-mono'
 import './styles-theme.css'
+import './styles-epure.css'
 import { appliquerTheme } from './etat/parametres'
 
 appliquerTheme()

@@ -175,7 +175,7 @@ function TexteLibre({ valeurs, nombre, onChange }: { valeurs: string[]; nombre: 
             setSaisie('')
           }}
         >
-          <input className="champ" value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="Saisir" />
+          <input className="champ" value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="Écrire un choix" />
           <button className="bouton">Ajouter</button>
         </form>
       )}

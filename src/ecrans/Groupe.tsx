@@ -36,7 +36,7 @@ function FeuilleCoequipier({ c, enLigne, onEnregistrer, onSupprimer, onFermer }:
         </div>
       ) : (
         <>
-          <input className="champ" placeholder="Nom" value={x.nom} onChange={(e) => setX({ ...x, nom: e.target.value })} />
+          <input className="champ" placeholder="Nom (Elwen, Brom…)" value={x.nom} onChange={(e) => setX({ ...x, nom: e.target.value })} />
           <input className="champ" placeholder="Espèce, classe… (ce que tu sais)" value={x.description} onChange={(e) => setX({ ...x, description: e.target.value })} />
         </>
       )}

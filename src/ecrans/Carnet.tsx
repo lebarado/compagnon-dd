@@ -267,7 +267,7 @@ function FeuilleSession({ p, note, dispatch, onFiche, onFermer }: { p: Personnag
   return (
     <Feuille titre={note.titre} onFermer={fermer}>
       <div className="ligne-titre-note">
-        <input className="champ" placeholder="Titre" value={n.titre} onChange={(e) => setN({ ...n, titre: e.target.value })} />
+        <input className="champ" placeholder="Session 4 : la crypte sous le moulin" value={n.titre} onChange={(e) => setN({ ...n, titre: e.target.value })} />
         <input className="champ champ-date" type="date" value={n.date} onChange={(e) => setN({ ...n, date: e.target.value || n.date })} aria-label="Date" />
       </div>
       {!enCours && (

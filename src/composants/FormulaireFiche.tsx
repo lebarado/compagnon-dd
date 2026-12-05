@@ -125,7 +125,7 @@ export function FormulaireFiche({ v, onChange }: { v: ValeursFiche; onChange: (v
     <>
       <section className="bloc fiche-form">
         <Champ titre="Nom">
-          <input className="champ" value={v.nom} onChange={(e) => set({ nom: e.target.value })} placeholder="Nom du personnage" autoComplete="off" />
+          <input className="champ" value={v.nom} onChange={(e) => set({ nom: e.target.value })} placeholder="Thorgrim Barbe-de-Fer" autoComplete="off" />
         </Champ>
         <div className="deux-colonnes">
           <Champ

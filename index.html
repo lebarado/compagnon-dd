@@ -7,7 +7,9 @@
     <meta name="color-scheme" content="dark" />
     <script>
       try {
-        if (JSON.parse(localStorage.getItem('parametres') || '{}').theme === 'clair') document.documentElement.dataset.theme = 'clair'
+        var reglages = JSON.parse(localStorage.getItem('parametres') || '{}')
+        if (reglages.theme === 'clair') document.documentElement.dataset.theme = 'clair'
+        if (reglages.interface === 'epure') document.documentElement.dataset.style = 'epure'
       } catch {}
     </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />

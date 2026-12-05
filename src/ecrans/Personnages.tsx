@@ -84,6 +84,24 @@ export function Personnages({ personnages, actif, version, onChoisir, onNouveau,
         <p className="aide">Seule la disposition change : valeurs et calculs restent les mêmes. Réglage propre à cet appareil.</p>
       </section>
       <section className="bloc">
+        <span className="etiquette">Paramètres · interface</span>
+        <ul className="liste-choix">
+          {(
+            [
+              ['carnet', 'Carnet', "Carnet d'aventurier : ardoise ou papier neutre, accent cuivre, coins doux."],
+              ['epure', 'Épure', 'Net et contrasté : grandes marges, chiffres à chasse fixe, accent orange vif.'],
+            ] as const
+          ).map(([id, nom, aide]) => (
+            <li key={id} className={parametres.interface === id ? 'choisi' : ''}>
+              <button className="choix-principal" aria-pressed={parametres.interface === id} onClick={() => changerParametres({ interface: id })}>
+                <strong>{nom}</strong>
+                <small>{aide}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="bloc">
         <span className="etiquette">Paramètres · thème</span>
         <div className="ligne-boutons choix-theme" role="group" aria-label="Thème">
           {(

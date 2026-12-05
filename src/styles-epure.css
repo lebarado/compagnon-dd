@@ -1,0 +1,343 @@
+/*
+ * Interface « Épure » (Personnages → Paramètres · interface), au choix à la place du « Carnet ».
+ * Fond quasi noir ou quasi blanc, surfaces à peine détachées, bordures d'1 px très légères (pas d'ombres floues),
+ * un seul accent orange vif pour les actions, titres serrés et graisses fortes, chiffres et badges à chasse fixe,
+ * marges généreuses, grilles asymétriques (bento) et survols discrets.
+ * Tout est ici, sous [data-style='epure'] : la disposition des écrans et la logique ne changent pas.
+ */
+
+:root[data-style='epure'] {
+  color-scheme: dark;
+  --fond: #0a0a0a;
+  --surface: #131313;
+  --surface-haute: #1c1c1c;
+  --champ: #0f0f0f;
+  --voile: rgba(0, 0, 0, 0.72);
+  --bord: rgba(255, 255, 255, 0.08);
+  --bord-fort: rgba(255, 255, 255, 0.16);
+  --trait: rgba(255, 255, 255, 0.06);
+  --texte: #ededed;
+  --corps: #b4b4b4;
+  --discret: #8a8a8a;
+  --bronze: #8a8a8a;
+  --accent: #ff6a2b;
+  --sur-accent: #0a0a0a;
+  --accent-doux: rgba(255, 106, 43, 0.12);
+  --accent-inverse: #c2410c;
+  --dispo: #3ddc84;
+  --dispo-doux: rgba(61, 220, 132, 0.12);
+  --epuise: #6e6e6e;
+  --alerte: #ff5468;
+  --alerte-doux: rgba(255, 84, 104, 0.12);
+  --jauge-moyenne: #f5b83d;
+  --rayon: 18px;
+  --rayon-petit: 12px;
+  --ombre: none;
+  --ombre-haute: 0 24px 48px rgba(0, 0, 0, 0.5);
+  --sans: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --titre: 'Manrope Variable', system-ui, sans-serif;
+  --chiffres: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  /* Espacements : le double du Carnet. */
+  --marge-carte: 20px;
+  --ecart: 16px;
+  --transition: 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+:root[data-style='epure'][data-theme='clair'] {
+  color-scheme: light;
+  --fond: #fafafa;
+  --surface: #ffffff;
+  --surface-haute: #f4f4f4;
+  --champ: #ffffff;
+  --voile: rgba(10, 10, 10, 0.36);
+  --bord: rgba(0, 0, 0, 0.08);
+  --bord-fort: rgba(0, 0, 0, 0.18);
+  --trait: rgba(0, 0, 0, 0.06);
+  --texte: #171717;
+  --corps: #4a4a4a;
+  --discret: #6b6b6b;
+  --bronze: #6b6b6b;
+  --accent: #c2410c;
+  --sur-accent: #ffffff;
+  --accent-doux: rgba(194, 65, 12, 0.08);
+  --accent-inverse: #ff8a57;
+  --dispo: #15803d;
+  --dispo-doux: rgba(21, 128, 61, 0.08);
+  --epuise: #8c8c8c;
+  --alerte: #be123c;
+  --alerte-doux: rgba(190, 18, 60, 0.08);
+  --jauge-moyenne: #b45309;
+  --ombre-haute: 0 24px 48px rgba(0, 0, 0, 0.14);
+}
+
+/* ---------- Typographie ---------- */
+[data-style='epure'] body {
+  color: var(--corps);
+  -webkit-font-smoothing: antialiased;
+}
+[data-style='epure'] h1,
+[data-style='epure'] h2,
+[data-style='epure'] h3,
+[data-style='epure'] .depliant summary,
+[data-style='epure'] .case-tete h2,
+[data-style='epure'] .case-ligne h2,
+[data-style='epure'] .rubrique strong,
+[data-style='epure'] .intertitre,
+[data-style='epure'] .titre-bas {
+  font-family: var(--titre);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--texte);
+}
+[data-style='epure'] h1 { font-size: 1.65rem; letter-spacing: -0.04em; }
+[data-style='epure'] strong { color: var(--texte); }
+[data-style='epure'] .aide,
+[data-style='epure'] .note,
+[data-style='epure'] p { color: var(--corps); }
+
+/* Chiffres, badges, dates, étiquettes de données : chasse fixe. */
+[data-style='epure'] .chiffre,
+[data-style='epure'] .pv-actuels,
+[data-style='epure'] .pv-max,
+[data-style='epure'] .chiffre-moyen,
+[data-style='epure'] .pave-valeur,
+[data-style='epure'] .medaillon strong,
+[data-style='epure'] .medaillon .valeur,
+[data-style='epure'] .score-ancien strong,
+[data-style='epure'] .valeur-ovale,
+[data-style='epure'] .case-ancienne,
+[data-style='epure'] .niveau-rond strong,
+[data-style='epure'] .bandeau strong,
+[data-style='epure'] .lignes-carac b,
+[data-style='epure'] .lignes-carac strong,
+[data-style='epure'] .maitrise-valeur,
+[data-style='epure'] .page,
+[data-style='epure'] .type-entree,
+[data-style='epure'] .attitude,
+[data-style='epure'] .ligne-regle small.nouveau,
+[data-style='epure'] .champ-date,
+[data-style='epure'] input[type='number'],
+[data-style='epure'] .code-session {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+[data-style='epure'] .chiffre,
+[data-style='epure'] .pv-actuels {
+  font-weight: 700;
+  letter-spacing: -0.05em;
+}
+[data-style='epure'] .etiquette {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--discret);
+}
+
+/* ---------- Structure et espacement ---------- */
+[data-style='epure'] .ecran { gap: var(--ecart); padding-left: 18px; padding-right: 18px; }
+
+[data-style='epure'] .tuile,
+[data-style='epure'] .case,
+[data-style='epure'] .bloc,
+[data-style='epure'] .depliant,
+[data-style='epure'] .liste-choix li,
+[data-style='epure'] .mort,
+[data-style='epure'] .pv,
+[data-style='epure'] .cartouche,
+[data-style='epure'] .bloc-carac,
+[data-style='epure'] .rubrique,
+[data-style='epure'] .bandeau,
+[data-style='epure'] .explication {
+  background: var(--surface);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon);
+  box-shadow: none;
+}
+[data-style='epure'] .cartouche,
+[data-style='epure'] .bloc,
+[data-style='epure'] .pv { padding: var(--marge-carte); }
+[data-style='epure'] .bloc-carac { padding: 16px 16px 10px; }
+[data-style='epure'] .depliant summary { padding-top: 18px; padding-bottom: 18px; padding-left: var(--marge-carte); }
+[data-style='epure'] .tuiles { gap: 12px; }
+
+/* Cartouche : nom fort, champs en badges discrets. */
+[data-style='epure'] .cartouche-champs div {
+  background: transparent;
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-petit);
+}
+[data-style='epure'] .niveau-rond {
+  background: var(--accent);
+  color: var(--sur-accent);
+  border-radius: var(--rayon-petit);
+}
+[data-style='epure'] .niveau-rond strong,
+[data-style='epure'] .niveau-rond .etiquette { color: var(--sur-accent); }
+[data-style='epure'] .embleme,
+[data-style='epure'] .vignette {
+  background: var(--surface-haute);
+  border: 1px solid var(--bord);
+  color: var(--texte);
+}
+
+/* ---------- Bento ---------- */
+/* Perso et Combat : CA étroite, ressource principale large. */
+[data-style='epure'] .tuiles { grid-template-columns: 0.8fr 1.2fr; }
+[data-style='epure'] .tuiles .tuile { min-height: 132px; align-items: flex-start; padding: 16px 18px; }
+[data-style='epure'] .tuiles .tuile .etiquette { text-align: left; }
+[data-style='epure'] .tuile-ca .chiffre { font-size: 3.2rem; }
+[data-style='epure'] .tuiles.compactes .tuile { min-height: 0; padding: 12px 14px; }
+
+/* Bande Initiative / Vitesse / Taille / Perception : cellules séparées, une large. */
+[data-style='epure'] .bandeau.quatre {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+[data-style='epure'] .bandeau.quatre > button {
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-petit);
+  background: var(--surface);
+}
+[data-style='epure'] .bandeau.quatre > button:first-child { grid-row: span 2; justify-content: space-between; }
+[data-style='epure'] .bandeau.quatre > button:first-child strong { font-size: 2rem; }
+[data-style='epure'] .bandeau.quatre > button:nth-child(4) { grid-column: span 2; }
+
+/* Règles : sommaire en mosaïque. */
+[data-style='epure'] .rubriques { gap: 10px; grid-auto-flow: dense; }
+[data-style='epure'] .rubrique { padding: 18px; min-height: 128px; }
+[data-style='epure'] .rubrique:nth-child(6n + 1) { grid-column: span 2; min-height: 112px; }
+[data-style='epure'] .rubrique:nth-child(6n + 4) { grid-row: span 2; }
+[data-style='epure'] .rubrique .icone { color: var(--accent); }
+
+/* ---------- Composants ---------- */
+[data-style='epure'] .bouton {
+  background: transparent;
+  border: 1px solid var(--bord-fort);
+  border-radius: var(--rayon-petit);
+  color: var(--texte);
+  font-weight: 700;
+}
+[data-style='epure'] .bouton.principal {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--sur-accent);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+[data-style='epure'] .bouton.discret { border-color: transparent; }
+[data-style='epure'] .bouton:disabled { opacity: 0.4; }
+[data-style='epure'] .champ {
+  background: var(--champ);
+  border: 1px solid var(--bord-fort);
+  border-radius: var(--rayon-petit);
+}
+[data-style='epure'] .champ:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-doux); }
+[data-style='epure'] .puce {
+  border: 1px solid var(--bord-fort);
+  border-radius: var(--rayon-pastille);
+  background: transparent;
+}
+[data-style='epure'] .puce[aria-pressed='true'],
+[data-style='epure'] .puce.active,
+[data-style='epure'] .puce.choisi {
+  background: var(--texte);
+  border-color: var(--texte);
+  color: var(--fond);
+}
+[data-style='epure'] .liste-choix li.choisi {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--surface);
+}
+[data-style='epure'] .medaillon { background: var(--surface-haute); border: 1px solid var(--bord); }
+[data-style='epure'] .medaillon .valeur { background: transparent; }
+[data-style='epure'] .lignes-carac .rond { border-radius: 3px; }
+[data-style='epure'] .pv-jauge,
+[data-style='epure'] .jauge { border-radius: 2px; }
+
+/* Barre d'onglets : verre dépoli, l'onglet actif souligné en accent. */
+[data-style='epure'] .barre {
+  background: color-mix(in srgb, var(--fond) 82%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--bord);
+}
+[data-style='epure'] .barre button { font-weight: 600; color: var(--discret); }
+[data-style='epure'] .barre button.actif { color: var(--texte); box-shadow: inset 0 2px 0 var(--accent); }
+[data-style='epure'] .barre button.actif .icone { color: var(--accent); }
+
+/* Panneau du bas */
+[data-style='epure'] .feuille {
+  background: var(--surface);
+  border: 1px solid var(--bord-fort);
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+}
+[data-style='epure'] .annulation {
+  background: var(--texte);
+  color: var(--fond);
+  border-radius: var(--rayon-petit);
+}
+
+/* ---------- Micro-interactions ---------- */
+[data-style='epure'] .tuile,
+[data-style='epure'] .bloc-carac,
+[data-style='epure'] .rubrique,
+[data-style='epure'] .depliant,
+[data-style='epure'] .liste-choix li,
+[data-style='epure'] .bouton,
+[data-style='epure'] .puce,
+[data-style='epure'] .medaillon,
+[data-style='epure'] .bandeau.quatre > button,
+[data-style='epure'] .champ {
+  transition: border-color var(--transition), background-color var(--transition), transform var(--transition), color var(--transition);
+}
+@media (hover: hover) {
+  [data-style='epure'] .rubrique:hover,
+  [data-style='epure'] .tuile:hover,
+  [data-style='epure'] .bloc-carac:hover,
+  [data-style='epure'] .liste-choix li:hover,
+  [data-style='epure'] .depliant:hover,
+  [data-style='epure'] .bandeau.quatre > button:hover {
+    border-color: var(--bord-fort);
+  }
+  [data-style='epure'] .rubrique:hover { transform: translateY(-2px); }
+  [data-style='epure'] .rubrique:hover .icone { transform: scale(1.08); }
+  [data-style='epure'] .bouton:hover:not(:disabled) { border-color: var(--texte); }
+  [data-style='epure'] .bouton.principal:hover:not(:disabled) { filter: brightness(1.08); border-color: var(--accent); }
+  [data-style='epure'] .medaillon:hover { border-color: var(--accent); }
+}
+[data-style='epure'] .rubrique .icone { transition: transform var(--transition); }
+[data-style='epure'] .bouton:active:not(:disabled),
+[data-style='epure'] .rubrique:active,
+[data-style='epure'] .tuile:active,
+[data-style='epure'] .bandeau.quatre > button:active { transform: scale(0.98); }
+@media (prefers-reduced-motion: reduce) {
+  [data-style='epure'] * { transition: none !important; transform: none !important; }
+}
+
+/* ---------- Tablette : plus d'air, mosaïque sur quatre colonnes ---------- */
+@media (min-width: 760px) {
+  :root[data-style='epure'] { --marge-carte: 24px; --ecart: 20px; }
+  [data-style='epure'] .rubrique:nth-child(6n + 1) { grid-column: span 2; }
+  [data-style='epure'] .rubrique:nth-child(6n + 4) { grid-row: span 2; }
+}
+
+/* La chasse fixe est plus large : le maximum de PV reste sur une ligne. */
+[data-style='epure'] .pv-max { white-space: nowrap; font-size: 1.05rem; }
+[data-style='epure'] .pv-actuels { font-size: 4.2rem; }
+[data-style='epure'] .bandeau.quatre > button strong { white-space: nowrap; font-size: 1.15rem; }
+[data-style='epure'] .bandeau.quatre > button { padding: 12px; min-width: 0; }
+[data-style='epure'] .filigrane { opacity: 0.05; }
+[data-style='epure'] .score-ancien { padding: 10px 8px 8px; }
+[data-style='epure'] .score-ancien .titre-carac { font-size: 0.66rem; font-weight: 700; letter-spacing: -0.02em; }

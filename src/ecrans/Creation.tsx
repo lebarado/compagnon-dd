@@ -454,7 +454,7 @@ function CreationGuidee({ onCreer, onAnnuler }: Props) {
         <>
           <label className="bloc">
             <span className="etiquette">Nom</span>
-            <input className="champ" value={p.nom} onChange={(e) => setP({ ...p, nom: e.target.value })} placeholder="Nom du personnage" autoComplete="off" />
+            <input className="champ" value={p.nom} onChange={(e) => setP({ ...p, nom: e.target.value })} placeholder="Thorgrim Barbe-de-Fer" autoComplete="off" />
           </label>
           {pret && (
             <p className="aide centre">

@@ -106,7 +106,7 @@ function FeuillePreparer({ p, dispatch, onFermer }: { p: Personnage; dispatch: D
       <p className="aide">
         Sorts mineurs {mineurs.length}/{maxMineurs} · préparés {prepares.length}/{maxPrepares} · jusqu'au niveau {niveauMax} (p. {inc.page})
       </p>
-      <input className="champ" placeholder="Rechercher" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+      <input className="champ" placeholder="Rechercher : Bouclier, Projectile magique…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
       <PucesStyle sorts={accessibles} valeur={style} onChange={setStyle} />
       <ul className="liste-choix">
         {liste.map((s) => {
