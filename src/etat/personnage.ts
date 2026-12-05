@@ -21,6 +21,26 @@ export interface Note {
   titre: string
   texte: string
   date: string
+  /** Session : ennemis affrontés, ajoutés depuis l'écran Combat ou à la main. */
+  rencontres?: Rencontre[]
+}
+
+/** Un type d'ennemi affronté pendant une session (« Gobelin ×3 »), avec ce qu'on a appris. */
+export interface Rencontre {
+  id: string
+  nom: string
+  nombre: number
+  note?: string
+}
+
+/** Nom commun d'ennemis numérotés : « Gobelin 2 » → « Gobelin ». */
+export const nomDeBase = (nom: string) => nom.trim().replace(/\s+\d+$/, '') || 'Ennemi'
+
+/** Ajoute des ennemis à une liste de rencontres, en regroupant par nom. */
+export function ajouterRencontre(rencontres: Rencontre[], nom: string, nombre: number): Rencontre[] {
+  const base = nomDeBase(nom)
+  const r = rencontres.find((x) => x.nom.toLowerCase() === base.toLowerCase())
+  return r ? rencontres.map((x) => (x === r ? { ...x, nombre: x.nombre + nombre } : x)) : [...rencontres, { id: nouvelId(), nom: base, nombre }]
 }
 
 export type Pieces = Record<'pc' | 'pa' | 'pe' | 'po' | 'pp', number>
@@ -74,6 +94,8 @@ export interface Personnage {
   equipe: Coequipier[]
   /** Aspect, passé et personnalité : le récit du joueur, texte libre. */
   recit?: Recit
+  /** Note de la session en cours : les ennemis ajoutés en combat s'y inscrivent. */
+  sessionEnCours?: string
 }
 
 /**
@@ -217,6 +239,10 @@ export type Action =
   | { type: 'pieces'; pieces: Pieces }
   | { type: 'note'; note: Note }
   | { type: 'retirerNote'; id: string }
+  /** Commence une nouvelle session (note) et la rend courante ; null : aucune session en cours. */
+  | { type: 'sessionEnCours'; id: string | null }
+  /** Ennemis affrontés : inscrits dans la session en cours (créée si besoin). */
+  | { type: 'rencontre'; nom: string; nombre: number }
   | { type: 'langues'; langues: string[] }
   | { type: 'recit'; recit: Recit }
   /** Fixe (valeur) ou rend au calcul (undefined) des valeurs de la fiche. */
@@ -348,6 +374,20 @@ function recharger(p: Personnage, repos: 'repos-court' | 'repos-long'): Record<s
   return depenses
 }
 
+/** Note de la prochaine session : « Session 3 », datée du jour. */
+export function nouvelleSession(p: Personnage): Note {
+  const n = p.notes.filter((x) => x.categorie === 'session').length + 1
+  return { id: nouvelId(), categorie: 'session', titre: `Session ${n}`, texte: '', date: new Date().toISOString().slice(0, 10), rencontres: [] }
+}
+
+function avecNouvelleSession(p: Personnage): Personnage {
+  const s = nouvelleSession(p)
+  return { ...p, notes: [s, ...p.notes], sessionEnCours: s.id }
+}
+
+/** La note de la session en cours, si elle existe encore. */
+export const sessionCourante = (p: Personnage): Note | undefined => p.notes.find((n) => n.id === p.sessionEnCours)
+
 export function reducteur(p: Personnage | null, a: Action): Personnage | null {
   if (a.type === 'creer') {
     const q = { ...a.personnage, pvTemp: 0, depenses: {}, combat: combatVierge() }
@@ -390,8 +430,22 @@ export function reducteur(p: Personnage | null, a: Action): Personnage | null {
       return { ...p, combat: changerPhase(p.combat, a.phase) }
     case 'nouveauTour':
       return { ...p, combat: nouveauTour(p.combat) }
-    case 'finCombat':
-      return { ...p, combat: combatVierge() }
+    case 'finCombat': {
+      // Ce qu'on a noté sur les ennemis rejoint la session en cours.
+      const notes = p.notes.map((n) => {
+        if (n.id !== p.sessionEnCours) return n
+        let rencontres = n.rencontres ?? []
+        for (const e of p.combat.ennemis ?? []) {
+          const texte = e.note?.trim()
+          if (!texte) continue
+          const base = nomDeBase(e.nom).toLowerCase()
+          if (!rencontres.some((r) => r.nom.toLowerCase() === base)) rencontres = ajouterRencontre(rencontres, e.nom, 1)
+          rencontres = rencontres.map((r) => (r.nom.toLowerCase() === base && !(r.note ?? '').includes(texte) ? { ...r, note: r.note ? `${r.note} · ${texte}` : texte } : r))
+        }
+        return { ...n, rencontres }
+      })
+      return { ...p, notes, combat: combatVierge() }
+    }
     case 'ennemi': {
       const liste = p.combat.ennemis ?? []
       const ennemis = liste.some((e) => e.id === a.ennemi.id) ? liste.map((e) => (e.id === a.ennemi.id ? a.ennemi : e)) : [...liste, a.ennemi]
@@ -466,7 +520,13 @@ export function reducteur(p: Personnage | null, a: Action): Personnage | null {
       return { ...p, notes: existe ? p.notes.map((n) => (n.id === a.note.id ? a.note : n)) : [a.note, ...p.notes] }
     }
     case 'retirerNote':
-      return { ...p, notes: p.notes.filter((n) => n.id !== a.id) }
+      return { ...p, notes: p.notes.filter((n) => n.id !== a.id), sessionEnCours: p.sessionEnCours === a.id ? undefined : p.sessionEnCours }
+    case 'sessionEnCours':
+      return { ...p, sessionEnCours: a.id ?? undefined }
+    case 'rencontre': {
+      const q = p.notes.some((n) => n.id === p.sessionEnCours) ? p : avecNouvelleSession(p)
+      return { ...q, notes: q.notes.map((n) => (n.id === q.sessionEnCours ? { ...n, rencontres: ajouterRencontre(n.rencontres ?? [], a.nom, a.nombre) } : n)) }
+    }
     case 'recit':
       return { ...p, recit: a.recit }
     case 'fiche': {

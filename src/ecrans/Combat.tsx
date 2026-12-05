@@ -1,15 +1,16 @@
 import { useState, type Dispatch, type ReactNode } from 'react'
 import { regles } from '../regles/pack'
-import { armeDe, attaqueArme, calculer, classeArmure, emplacements, mainsNues, formatMod, initiative, ressourcePrincipale, ressourceRestante, ressources, texte } from '../regles/calculs'
-import { abordable, contraintes, couts, deplacement, etatsActifs, libelle, optionsPour, regleOption, sortsLancables, type TempsSort } from '../regles/options'
+import { armeDe, attaqueArme, calculer, classeArmure, emplacements, mainsNues, formatMod, initiative, ressourcePrincipale, ressourceRestante, ressources, texte, vitesse } from '../regles/calculs'
+import { abordable, contraintes, couts, etatsActifs, libelle, optionsPour, regleOption, sortsLancables, type TempsSort } from '../regles/options'
 import { metres } from '../regles/noms'
-import type { Emplacement, OptionCombat, Sort } from '../regles/types'
-import { nouvelId, type Action, type Personnage } from '../etat/personnage'
-import type { Case, Demande, Ennemi, Place, SanteEnnemi } from '../etat/combat'
+import type { OptionCombat, Sort } from '../regles/types'
+import { nouvelId, sessionCourante, type Action, type Personnage } from '../etat/personnage'
+import type { Demande, Ennemi, SanteEnnemi } from '../etat/combat'
 import { ChoixDe, Feuille, FeuilleRegle, type Affichable } from '../composants/Feuille'
 import { FeuilleSort } from './Sorts'
 import { PointsDeVie } from '../composants/PointsDeVie'
 import { Icone, type NomIcone } from '../composants/Icone'
+import { IconeStyle } from '../composants/StylesSorts'
 
 interface Props {
   p: Personnage
@@ -32,21 +33,6 @@ function Badge({ o }: { o: { cout?: { ressource: string; nombre: number } } }) {
       {o.cout.nombre}
       {nom ? ` ${nom}` : ''}
     </span>
-  )
-}
-
-function Bloc({ titre, icone, note, children, className = '' }: { titre: ReactNode; icone?: NomIcone; note?: ReactNode; children?: ReactNode; className?: string }) {
-  return (
-    <section className={`case ${className}`}>
-      <header className="case-tete">
-        <h2>
-          {icone && <Icone nom={icone} taille={22} className="accent" />}
-          {titre}
-        </h2>
-        {note}
-      </header>
-      {children}
-    </section>
   )
 }
 
@@ -93,20 +79,26 @@ const SANTE: { id: SanteEnnemi; nom: string }[] = [
   { id: 'vaincu', nom: 'Vaincu' },
 ]
 
-/** Ennemis : un nom et leur état apparent. Toucher l'état le fait passer au suivant. */
-function Ennemis({ ennemis, dispatch }: { ennemis: Ennemi[]; dispatch: Dispatch<Action> }) {
+/** Ennemis : un nom et leur état apparent. Ajoutés, ils s'inscrivent aussi dans la session en cours du Carnet. */
+function Ennemis({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Action> }) {
+  const ennemis = p.combat.ennemis ?? []
   const [ajout, setAjout] = useState(false)
   const [edition, setEdition] = useState<Ennemi | null>(null)
   const [nom, setNom] = useState('')
   const [nombre, setNombre] = useState(1)
+  const [fin, setFin] = useState(false)
   const suivant = (s: SanteEnnemi) => SANTE[(SANTE.findIndex((x) => x.id === s) + 1) % SANTE.length].id
-  const ajouter = () => {
-    const base = nom.trim() || 'Ennemi'
-    for (let i = 1; i <= nombre; i++) dispatch({ type: 'ennemi', ennemi: { id: nouvelId(), nom: nombre > 1 ? `${base} ${i}` : base, sante: 'forme' } })
-    setNom('')
-    setNombre(1)
-    setAjout(false)
+  const ajouter = (base: string, n: number) => {
+    const deja = ennemis.filter((e) => e.nom === base || e.nom.startsWith(`${base} `)).length
+    for (let i = 1; i <= n; i++) {
+      const num = deja + i
+      dispatch({ type: 'ennemi', ennemi: { id: nouvelId(), nom: n > 1 || deja > 0 ? `${base} ${num}` : base, sante: 'forme' } })
+    }
+    dispatch({ type: 'rencontre', nom: base, nombre: n })
   }
+  // Ennemis déjà rencontrés dans la session : un appui pour les remettre.
+  const connus = (sessionCourante(p)?.rencontres ?? []).map((r) => r.nom)
+  const session = sessionCourante(p)
   const restants = ennemis.filter((e) => e.sante !== 'vaincu').length
   return (
     <section className="case">
@@ -120,30 +112,47 @@ function Ennemis({ ennemis, dispatch }: { ennemis: Ennemi[]; dispatch: Dispatch<
         </button>
       </header>
       {ennemis.length === 0 ? (
-        <p className="aide case-vide">Ajoute les ennemis pour suivre leur état.</p>
+        <p className="aide case-vide">Ajoute les ennemis : ils s'inscrivent aussi dans ta note de session.</p>
       ) : (
-        <ul className="ennemis">
-          {ennemis.map((e) => (
-            <li key={e.id} className={e.sante === 'vaincu' ? 'vaincu' : ''}>
-              <button className="ennemi-nom" onClick={() => setEdition(e)}>
-                <strong>{e.nom}</strong>
-                {e.note && <small>{e.note}</small>}
-              </button>
-              <button className={`sante-ennemi ${e.sante}`} aria-label={`${e.nom} : ${SANTE.find((x) => x.id === e.sante)!.nom}. Toucher pour changer`} onClick={() => dispatch({ type: 'ennemi', ennemi: { ...e, sante: suivant(e.sante) } })}>
-                <span className="jauge-ennemi" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </span>
-                {SANTE.find((x) => x.id === e.sante)!.nom}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="ennemis">
+            {ennemis.map((e) => (
+              <li key={e.id} className={e.sante === 'vaincu' ? 'vaincu' : ''}>
+                <button className="ennemi-nom" onClick={() => setEdition(e)}>
+                  <strong>{e.nom}</strong>
+                  {e.note && <small>{e.note}</small>}
+                </button>
+                <button className={`sante-ennemi ${e.sante}`} aria-label={`${e.nom} : ${SANTE.find((x) => x.id === e.sante)!.nom}. Toucher pour changer`} onClick={() => dispatch({ type: 'ennemi', ennemi: { ...e, sante: suivant(e.sante) } })}>
+                  <span className="jauge-ennemi" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                  {SANTE.find((x) => x.id === e.sante)!.nom}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="case-pied">
+            {session && <small className="aide">Noté dans « {session.titre} »</small>}
+            <button className="bouton discret petit" onClick={() => setFin(true)}>
+              Fin du combat
+            </button>
+          </div>
+        </>
       )}
       {ajout && (
         <Feuille titre="Ajouter des ennemis" onFermer={() => setAjout(false)}>
           <input className="champ" placeholder="Nom (Gobelin, Loup…)" value={nom} autoFocus onChange={(ev) => setNom(ev.target.value)} />
+          {connus.length > 0 && !nom.trim() && (
+            <div className="puces">
+              {connus.map((c) => (
+                <button key={c} className="puce" onClick={() => setNom(c)}>
+                  {c}
+                </button>
+              ))}
+            </div>
+          )}
           <span className="etiquette">Combien ?</span>
           <div className="puces">
             {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -152,7 +161,15 @@ function Ennemis({ ennemis, dispatch }: { ennemis: Ennemi[]; dispatch: Dispatch<
               </button>
             ))}
           </div>
-          <button className="bouton principal large" onClick={ajouter}>
+          <button
+            className="bouton principal large"
+            onClick={() => {
+              ajouter(nom.trim() || 'Ennemi', nombre)
+              setNom('')
+              setNombre(1)
+              setAjout(false)
+            }}
+          >
             Ajouter {nombre > 1 ? `${nombre} ennemis` : "l'ennemi"}
           </button>
         </Feuille>
@@ -168,6 +185,7 @@ function Ennemis({ ennemis, dispatch }: { ennemis: Ennemi[]; dispatch: Dispatch<
             ))}
           </div>
           <input className="champ" placeholder="Note : CA devinée, résiste au feu…" value={edition.note ?? ''} onChange={(ev) => setEdition({ ...edition, note: ev.target.value })} />
+          <p className="aide">La note rejoint la session en cours à la fin du combat.</p>
           <div className="ligne-boutons">
             <button className="bouton" onClick={() => (dispatch({ type: 'retirerEnnemi', id: edition.id }), setEdition(null))}>
               Retirer
@@ -176,6 +194,14 @@ function Ennemis({ ennemis, dispatch }: { ennemis: Ennemi[]; dispatch: Dispatch<
               OK
             </button>
           </div>
+        </Feuille>
+      )}
+      {fin && (
+        <Feuille titre="Fin du combat" onFermer={() => setFin(false)}>
+          <p className="aide">Les ennemis quittent l'écran Combat. Ils restent dans la note de session, avec ce que tu as noté sur eux.</p>
+          <button className="bouton principal large" onClick={() => (dispatch({ type: 'finCombat' }), setFin(false))}>
+            Terminer le combat
+          </button>
         </Feuille>
       )}
     </section>
@@ -189,23 +215,38 @@ function grouper(options: OptionCombat[]): OptionCombat[][] {
   return [...groupes.values()]
 }
 
-const TITRES: Record<Case, string> = { action: 'Action', bonus: 'Action Bonus', reaction: 'Réaction' }
+/** Un bloc repliable du tour : titre, nombre d'options, contenu. */
+function Partie({ titre, icone, nombre, ouvert, children }: { titre: string; icone: NomIcone; nombre?: number; ouvert?: boolean; children: ReactNode }) {
+  return (
+    <details className="depliant partie-tour" open={ouvert}>
+      <summary>
+        <Icone nom={icone} taille={22} className="accent" /> {titre}
+        {nombre !== undefined && <span className="note">{nombre}</span>}
+      </summary>
+      <div className="depliant-corps">{children}</div>
+    </details>
+  )
+}
 
+/**
+ * Combat : une fiche de référence, sans suivi du tour. On y voit ce que je peux faire
+ * (action, action Bonus, réaction…), mes chiffres essentiels et les ennemis.
+ * Toucher une option ouvre sa règle ; si elle coûte une ressource, on peut la dépenser de là.
+ */
 export function Combat({ p, dispatch }: Props) {
-  const [sort, setSort] = useState<{ s: Sort; place: Case } | null>(null)
-  const onSort = (s: Sort) => setSort({ s, place: (feuille === 'bonus' ? 'bonus' : feuille === 'reaction' ? 'reaction' : 'action') as Case })
+  const [sort, setSort] = useState<Sort | null>(null)
+  const [option, setOption] = useState<OptionCombat | null>(null)
   const [regle, setRegle] = useState<Affichable | null>(null)
   const [de, setDe] = useState<DemandeDe | null>(null)
-  const [feuille, setFeuille] = useState<'actions' | 'etats' | TempsSort | null>(null)
+  const [feuille, setFeuille] = useState<'etats' | TempsSort | null>(null)
   const [etatOuvert, setEtatOuvert] = useState<string | null>(null)
 
-  const c = p.combat
   const k = contraintes(p)
   const principale = ressourcePrincipale(p)
 
-  /** Demande ce qu'il faut, puis utilise l'option. */
-  const utiliser = (place: Place, o: OptionCombat) => {
-    const demande: Demande = { id: o.id, nom: o.court ? `${o.nom} · ${o.court}` : o.nom, couts: couts(o), effets: o.effets, restaure: o.restaure }
+  /** Dépense ce que coûte l'option (ressource, soins, pv temporaires), sans suivre le tour. */
+  const utiliser = (o: OptionCombat) => {
+    const demande: Demande = { id: o.id, nom: o.nom, couts: couts(o), restaure: o.restaure }
     if (o.pvTemp) demande.pvTemp = calculer(p, o.pvTemp)
     if (o.jet) {
       const des = texte(p, o.jet.des)
@@ -219,21 +260,18 @@ export function Combat({ p, dispatch }: Props) {
           aide: bonus ? `${formatMod(bonus)} ajouté` : undefined,
           onResultat: (n) => {
             const total = o.jet!.applique === 'soins' ? Math.max(1, n + bonus) : n + bonus
-            dispatch({ type: 'utiliser', place, demande: { ...demande, [o.jet!.applique]: total } })
+            dispatch({ type: 'utiliser', place: 'libre', demande: { ...demande, [o.jet!.applique]: total } })
           },
         })
         return
       }
     }
-    if (place === 'libre' && !o.cout && !o.effets?.length && !o.restaure && !o.pvTemp) {
-      setRegle(regleOption(p, o))
-      return
-    }
-    dispatch({ type: 'utiliser', place, demande })
+    dispatch({ type: 'utiliser', place: 'libre', demande })
   }
+  /** Ce que l'option fait payer ou rapporte : rien à dépenser = simple règle. */
+  const aEffet = (o: OptionCombat) => !!(o.cout || o.jet || o.pvTemp || o.restaure)
 
   const sous = (o: OptionCombat) => {
-    // L'attaque liste déjà les armes et les mains nues : seul le nombre d'attaques reste utile.
     const parts = [o.id === 'attaque' && o.de === '{mainsNues}' ? null : libelle(p, o.de)]
     if (o.cout && !o.cout.ressource.startsWith('sort-') && o.cout.ressource !== 'credo' && o.cout.ressource !== principale?.id) {
       const max = ressources(p).find((r) => r.id === o.cout!.ressource)?.valeurMax
@@ -242,56 +280,27 @@ export function Combat({ p, dispatch }: Props) {
     return parts.filter(Boolean).join(' · ')
   }
 
-  const lignes = (place: Place, options: OptionCombat[], fait?: (o: OptionCombat) => boolean) =>
-    grouper(options).map((groupe) => {
-      if (groupe.length === 1) {
-        const o = groupe[0]
-        const estFait = fait?.(o) ?? false
-        return (
-          <div className={`ligne-option ${estFait ? 'fait' : ''}`} key={o.id}>
-            <button
-              className="option-principale"
-              disabled={!estFait && !abordable(p, o)}
-              aria-pressed={estFait}
-              onClick={() => (estFait ? dispatch({ type: 'annuler', place: 'touche', id: o.id }) : utiliser(place, o))}
-            >
-              <span className="option-texte">
-                <strong>
-                  {o.nom}
-                  {estFait && ' ✓'}
-                </strong>
-                {sous(o) && <small>{sous(o)}</small>}
-                {o.id === 'attaque' && <Armes p={p} />}
-              </span>
-              <Badge o={o} />
-            </button>
-            <button className="lien-page" onClick={() => setRegle(regleOption(p, o))} aria-label={`Règle : ${o.nom}, page ${o.page}`}>
-              p. {o.page}
-            </button>
-          </div>
-        )
-      }
-      return (
+  const lignes = (options: OptionCombat[]) =>
+    grouper(options).map((groupe) =>
+      groupe.length === 1 ? (
+        <div className="ligne-option" key={groupe[0].id}>
+          <button className="option-principale" onClick={() => setOption(groupe[0])}>
+            <span className="option-texte">
+              <strong>{groupe[0].nom}</strong>
+              {sous(groupe[0]) && <small>{sous(groupe[0])}</small>}
+              {groupe[0].id === 'attaque' && <Armes p={p} />}
+            </span>
+            <Badge o={groupe[0]} />
+          </button>
+        </div>
+      ) : (
         <div className="ligne-option groupe" key={groupe[0].nom}>
           <div className="groupe-tete">
             <strong>{groupe[0].nom}</strong>
-            <button
-              className="lien-page"
-              onClick={() =>
-                setRegle({
-                  nom: groupe[0].nom,
-                  page: groupe[0].page,
-                  resume: groupe[0].resume,
-                  detail: groupe.map((o) => `${o.court ?? o.nom}${o.cout ? ` (${o.cout.nombre})` : ''} : ${o.resume}`),
-                })
-              }
-            >
-              p. {groupe[0].page}
-            </button>
           </div>
           <div className="pilules">
             {groupe.map((o) => (
-              <button key={o.id} className="pilule" disabled={!abordable(p, o)} onClick={() => utiliser(place, o)}>
+              <button key={o.id} className="pilule" onClick={() => setOption(o)}>
                 <span>{o.court ?? o.nom}</span>
                 {sous(o) && <small>{sous(o)}</small>}
                 <Badge o={o} />
@@ -299,166 +308,39 @@ export function Combat({ p, dispatch }: Props) {
             ))}
           </div>
         </div>
-      )
-    })
-
-  /** Après usage : bouton Annuler et sous-choix payants (Rediriger…). */
-  const faitCase = (place: Case) => {
-    const u = c.cases[place]!
-    const o = optionsPour(p, place as Emplacement).find((x) => x.id === u.id)
-    return (
-      <div className="fait">
-        <div className="fait-ligne">
-          <span>
-            <strong>{u.nom}</strong> ✓
-          </span>
-          <button className="bouton discret petit" onClick={() => dispatch({ type: 'annuler', place })}>
-            Annuler
-          </button>
-        </div>
-        {o?.sousChoix
-          ?.filter((s) => s.cout)
-          .map((s) =>
-            u.sousChoix?.id === s.id ? (
-              <p key={s.id} className="aide">
-                {s.nom} ✓
-              </p>
-            ) : (
-              <button
-                key={s.id}
-                className="pilule"
-                disabled={!abordable(p, s)}
-                onClick={() => dispatch({ type: 'sousChoix', place, demande: { id: s.id, nom: s.nom, couts: couts(s) } })}
-              >
-                <span>{s.nom}</span>
-                {s.de && <small>{libelle(p, s.de)}</small>}
-                <Badge o={s} />
-              </button>
-            ),
-          )}
-      </div>
+      ),
     )
-  }
 
   const ligneSort = (temps: TempsSort) =>
     sortsLancables(p, temps).length > 0 && (
       <div className="ligne-option">
         <button className="option-principale" onClick={() => setFeuille(temps)}>
           <span className="option-texte">
-            <strong className="avec-icone"><Icone nom="sort" taille={18} className="accent" /> Lancer un sort</strong>
+            <strong className="avec-icone">
+              <Icone nom="sort" taille={18} className="accent" /> Lancer un sort
+            </strong>
             <small>{sortsLancables(p, temps).length} sorts</small>
           </span>
         </button>
       </div>
     )
 
-  const blocCase = (place: Case, contenu: ReactNode, compact = false) => {
-    const u = c.cases[place]
-    if (k.neutralise)
-      return (
-        <Bloc titre={TITRES[place]} icone={place} key={place} className="indispo">
-          <p className="aide">Impossible : Neutralisé (p. 370)</p>
-        </Bloc>
-      )
-    if (u) return <Bloc titre={TITRES[place]} icone={place} key={place} className="utilisee">{faitCase(place)}</Bloc>
-    if (compact)
-      return (
-        <details className="depliant" key={place}>
-          <summary>
-            <Icone nom={place} taille={22} className="accent" /> {TITRES[place]} <span className="dispo">disponible</span>
-          </summary>
-          <div className="depliant-corps">{contenu}</div>
-        </details>
-      )
-    return (
-      <Bloc titre={TITRES[place]} icone={place} key={place}>
-        {contenu}
-      </Bloc>
-    )
-  }
-
+  const actions = optionsPour(p, 'action')
+  const bonus = optionsPour(p, 'bonus')
+  const reactions = optionsPour(p, 'reaction')
   const touche = optionsPour(p, 'touche')
-  // Options « sur une touche » liées à une action Bonus (Déluge de coups…) : seulement après celle-ci.
-  const toucheVisibles = touche.filter((o) => !o.necessite || c.cases.bonus?.id === o.necessite)
-  const blocTouche = toucheVisibles.length > 0 && (
-    <Bloc titre="Sur une touche" icone="touche" key="touche">
-      {toucheVisibles.map((o) =>
-        o.sousChoix && !o.cout ? (
-          <div className="ligne-option groupe" key={o.id}>
-            <div className="groupe-tete">
-              <strong>{o.nom}</strong>
-              <button className="lien-page" onClick={() => setRegle(regleOption(p, o))}>
-                p. {o.page}
-              </button>
-            </div>
-            <div className="pilules">
-              {o.sousChoix.map((s) => (
-                <button key={s.id} className="pilule" onClick={() => setRegle({ nom: s.nom, page: s.page, resume: s.resume, info: libelle(p, s.de) ?? undefined })}>
-                  <span>{s.nom}</span>
-                  {s.de && <small>{libelle(p, s.de)}</small>}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : (
-          lignes('touche', [o], (x) => c.touches.some((t) => t.id === x.id))
-        ),
-      )}
-    </Bloc>
-  )
-
-  const autres = [...optionsPour(p, 'debut-de-tour'), ...optionsPour(p, 'fin-de-tour'), ...optionsPour(p, 'declencheur')]
-  const blocAutres = autres.length > 0 && (
-    <Bloc titre="Autres" icone="autres" key="autres">
-      {lignes('libre', autres)}
-    </Bloc>
-  )
-
+  const autres = [...optionsPour(p, 'initiative'), ...optionsPour(p, 'debut-de-tour'), ...optionsPour(p, 'fin-de-tour'), ...optionsPour(p, 'declencheur')]
+  const actionsCommunes = regles.combat.actions.filter((a) => a.id !== 'attaque')
   const actifs = etatsActifs(p)
-  const blocEtats = (
-    <Bloc
-      titre="Mes états"
-      icone="etats"
-      key="etats"
-      note={
-        <button className="bouton discret petit" onClick={() => setFeuille('etats')}>
-          Gérer
-        </button>
-      }
-    >
-      {p.etats.length === 0 && p.epuisement === 0 ? (
-        <p className="aide">Aucun</p>
-      ) : (
-        <div className="puces">
-          {p.etats.map((id) => (
-            <button key={id} className="puce alerte-bord" onClick={() => setEtatOuvert(id)}>
-              {regles.etats.find((e) => e.id === id)?.nom ?? id}
-            </button>
-          ))}
-          {p.epuisement > 0 && (
-            <button className="puce alerte-bord" onClick={() => setEtatOuvert('epuisement')}>
-              Épuisement {p.epuisement}
-            </button>
-          )}
-        </div>
-      )}
-      {p.epuisement > 0 && <p className="aide">−{2 * p.epuisement} aux tests d20 (p. 366)</p>}
-    </Bloc>
-  )
-
-  const effetsVisibles = [...new Set(c.effets)].filter((e) => !(e === 'esquive' && (k.neutralise || k.vitesseZero)))
-  const dep = deplacement(p, c.effets)
-  const enCombat = c.round > 0 || (c.ennemis ?? []).length > 0
-  const optionsInitiative = optionsPour(p, 'initiative')
 
   return (
-    <main className="ecran avec-action">
+    <main className="ecran">
       <header className="tete-combat">
         <div className="phase">
           <Icone nom="combat" taille={26} className="accent" />
           <span className="phase-texte">
             <strong>Combat</strong>
-            <span className="round">{c.round > 0 ? `Round ${c.round}` : `Initiative ${formatMod(initiative(p))}`}</span>
+            <span className="round">Initiative {formatMod(initiative(p))}</span>
           </span>
         </div>
         <button
@@ -469,11 +351,6 @@ export function Combat({ p, dispatch }: Props) {
         >
           <Icone nom="inspiration" taille={24} />
         </button>
-        {enCombat && (
-          <button className="bouton discret petit" onClick={() => dispatch({ type: 'finCombat' })}>
-            Fin du combat
-          </button>
-        )}
       </header>
       <PointsDeVie p={p} dispatch={dispatch} compact />
       <section className="tuiles compactes">
@@ -501,105 +378,107 @@ export function Combat({ p, dispatch }: Props) {
           </div>
         )}
       </section>
-      {emplacements(p).length > 0 && (
-        <div className="emplacements-ligne">
-          {emplacements(p).map((e) => (
+      <div className="emplacements-ligne">
+        <span className="vitesse-ligne">Vitesse {metres(k.vitesseZero ? 0 : vitesse(p))}</span>
+        {emplacements(p).map((e) => (
             <span key={e.id} className={ressourceRestante(p, e.id) ? '' : 'epuise'}>
-              {e.id === 'pacte' ? `Pacte niv. ${e.niveau}` : `Niv. ${e.niveau}`} {ressourceRestante(p, e.id)}/{e.max}
-            </span>
-          ))}
-        </div>
-      )}
-      {effetsVisibles.length > 0 && (
-        <div className="puces effets">
-          {effetsVisibles.map((e) => {
-            const def = regles.combat.effets[e]
-            const n = c.effets.filter((x) => x === e).length
-            return (
-              <button key={e} className="puce choisi" onClick={() => def && setRegle({ nom: def.nom, page: def.page, resume: def.resume })}>
-                {def?.nom ?? e}
-                {n > 1 ? ` ×${n}` : ''}
-              </button>
-            )
-          })}
-        </div>
-      )}
-      <Ennemis ennemis={c.ennemis ?? []} dispatch={dispatch} />
-      {c.round === 0 && optionsInitiative.length > 0 && (
-        <Bloc titre="Au jet d'initiative" icone="initiative">
-          {lignes('libre', optionsInitiative)}
-        </Bloc>
-      )}
-      {blocCase(
-        'action',
-        <>
-          {lignes('action', optionsPour(p, 'action'))}
-          {ligneSort('action')}
-          <div className="ligne-option">
-            <button className="option-principale discrete" onClick={() => setFeuille('actions')}>
-              <span className="option-texte">
-                <strong>Autre action</strong>
-                <small>Esquive, Pointe, Soutien…</small>
-              </span>
-            </button>
-          </div>
-        </>,
-      )}
-      {(optionsPour(p, 'bonus').length > 0 || sortsLancables(p, 'bonus').length > 0 || c.cases.bonus) &&
-        blocCase(
-          'bonus',
-          <>
-            {lignes('bonus', optionsPour(p, 'bonus'))}
-            {ligneSort('bonus')}
-          </>,
-        )}
-      <section className="case case-ligne">
-        <h2>
-          <Icone nom="vitesse" taille={22} className="accent" />
-          Déplacement
-        </h2>
-        <strong className="chiffre-moyen">{metres(dep)}</strong>
-      </section>
-      {k.aTerre && <p className="aide">À terre : se relever coûte la moitié de ta Vitesse (p. 360).</p>}
-      {blocTouche}
-      {blocCase(
-        'reaction',
-        <>
-          {lignes('reaction', optionsPour(p, 'reaction'))}
-          {ligneSort('reaction')}
-        </>,
-      )}
-      {blocAutres}
-      {blocEtats}
+            {e.id === 'pacte' ? `Pacte niv. ${e.niveau}` : `Niv. ${e.niveau}`} {ressourceRestante(p, e.id)}/{e.max}
+          </span>
+        ))}
+      </div>
 
-      <button className="bouton principal bouton-tour" onClick={() => dispatch({ type: 'nouveauTour' })}>
-        {c.round === 0 ? 'Commencer : mon 1er tour' : 'Tour suivant'}
+      {(p.etats.length > 0 || p.epuisement > 0) && (
+        <div className="puces etats-combat">
+          {p.etats.map((id) => (
+            <button key={id} className="puce alerte-bord" onClick={() => setEtatOuvert(id)}>
+              {regles.etats.find((e) => e.id === id)?.nom ?? id}
+            </button>
+          ))}
+          {p.epuisement > 0 && (
+            <button className="puce alerte-bord" onClick={() => setEtatOuvert('epuisement')}>
+              Épuisement {p.epuisement} (−{2 * p.epuisement} aux d20)
+            </button>
+          )}
+        </div>
+      )}
+      {k.neutralise && <p className="aide alerte-bord">Neutralisé : ni action, ni action Bonus, ni Réaction (p. 370).</p>}
+      {k.aTerre && <p className="aide">À terre : se relever coûte la moitié de ta Vitesse (p. 360).</p>}
+
+      <Ennemis p={p} dispatch={dispatch} />
+
+      <h2 className="intertitre">Pendant mon tour</h2>
+      <Partie titre="Action" icone="action" ouvert>
+        {lignes(actions)}
+        {ligneSort('action')}
+        <details className="sous-depliant">
+          <summary>Actions de tout le monde · {actionsCommunes.length}</summary>
+          {actionsCommunes.map((a) => (
+            <div className="ligne-option" key={a.id}>
+              <button className="option-principale" onClick={() => setRegle(a)}>
+                <span className="option-texte">
+                  <strong>{a.nom}</strong>
+                  <small>{a.resume}</small>
+                </span>
+              </button>
+            </div>
+          ))}
+        </details>
+      </Partie>
+      {(bonus.length > 0 || sortsLancables(p, 'bonus').length > 0) && (
+        <Partie titre="Action Bonus" icone="bonus" nombre={bonus.length + (sortsLancables(p, 'bonus').length ? 1 : 0)}>
+          {lignes(bonus)}
+          {ligneSort('bonus')}
+        </Partie>
+      )}
+      {touche.length > 0 && (
+        <Partie titre="Quand je touche" icone="touche" nombre={touche.length}>
+          {lignes(touche)}
+        </Partie>
+      )}
+      <Partie titre="Réaction" icone="reaction" nombre={reactions.length + (sortsLancables(p, 'reaction').length ? 1 : 0)}>
+        {lignes(reactions)}
+        {ligneSort('reaction')}
+      </Partie>
+      {autres.length > 0 && (
+        <Partie titre="Au début, à la fin, sur déclencheur" icone="autres" nombre={autres.length}>
+          {lignes(autres)}
+        </Partie>
+      )}
+      <button className="bouton discret large" onClick={() => setFeuille('etats')}>
+        <Icone nom="etats" taille={20} /> Mes états{p.etats.length ? ` · ${p.etats.length}` : ''}
       </button>
 
-      {feuille === 'actions' && (
-        <Feuille titre="Autres actions" onFermer={() => setFeuille(null)}>
-          <ul className="liste-choix">
-            {regles.combat.actions
-              .filter((a) => a.id !== 'attaque')
-              .map((a) => (
-                <li key={a.id}>
-                  <button
-                    className="choix-principal"
-                    onClick={() => {
-                      dispatch({ type: 'utiliser', place: 'action', demande: { id: a.id, nom: a.nom, effets: a.effets } })
-                      setFeuille(null)
-                    }}
-                  >
-                    <strong>{a.nom}</strong>
-                    <small>{a.resume}</small>
+      {option && (
+        <FeuilleRegle regle={regleOption(p, option)} onFermer={() => setOption(null)}>
+          {aEffet(option) && (
+            <button
+              className="bouton principal large"
+              disabled={!abordable(p, option) || k.neutralise}
+              onClick={() => {
+                utiliser(option)
+                setOption(null)
+              }}
+            >
+              {option.cout ? `Utiliser · −${option.cout.nombre} ${option.cout.ressource.startsWith('sort-') ? `emplacement niv. ${option.cout.ressource.slice(5)}` : (ressources(p).find((r) => r.id === option.cout!.ressource)?.nom ?? option.cout.ressource)}` : 'Utiliser'}
+            </button>
+          )}
+          {option.sousChoix?.length ? (
+            <ul className="liste-choix">
+              {option.sousChoix.map((s) => (
+                <li key={s.id}>
+                  <button className="choix-principal" disabled={!!s.cout && !abordable(p, s)} onClick={() => (s.cout ? dispatch({ type: 'utiliser', place: 'libre', demande: { id: s.id, nom: s.nom, couts: couts(s) } }) : setRegle({ nom: s.nom, page: s.page, resume: s.resume, info: libelle(p, s.de) ?? undefined }), setOption(null))}>
+                    <strong>{s.nom}</strong>
+                    <small>
+                      {s.de ? `${libelle(p, s.de)} · ` : ''}
+                      {s.resume}
+                    </small>
                   </button>
-                  <button className="lien-page" onClick={() => setRegle(a)}>
-                    p. {a.page}
-                  </button>
+                  <Badge o={s} />
                 </li>
               ))}
-          </ul>
-        </Feuille>
+            </ul>
+          ) : null}
+        </FeuilleRegle>
       )}
       {(feuille === 'action' || feuille === 'bonus' || feuille === 'reaction') && (
         <Feuille titre="Lancer un sort" onFermer={() => setFeuille(null)}>
@@ -607,16 +486,19 @@ export function Combat({ p, dispatch }: Props) {
             {sortsLancables(p, feuille).map((s) => (
               <li key={s.id}>
                 <button
-                  className="choix-principal"
+                  className="choix-principal choix-sort"
                   onClick={() => {
-                    onSort(s)
+                    setSort(s)
                     setFeuille(null)
                   }}
                 >
-                  <strong>{s.nom}</strong>
-                  <small>
-                    {s.niveau === 0 ? 'Sort mineur' : `Niveau ${s.niveau}`} · {s.portee} · {s.resume}
-                  </small>
+                  <IconeStyle s={s} taille={22} />
+                  <span>
+                    <strong>{s.nom}</strong>
+                    <small>
+                      {s.niveau === 0 ? 'Sort mineur' : `Niveau ${s.niveau}`} · {s.portee} · {s.resume}
+                    </small>
+                  </span>
                 </button>
               </li>
             ))}
@@ -674,7 +556,7 @@ export function Combat({ p, dispatch }: Props) {
           )}
         </FeuilleRegle>
       )}
-      {sort && <FeuilleSort p={p} sort={sort.s} place={sort.place} dispatch={dispatch} onFermer={() => setSort(null)} />}
+      {sort && <FeuilleSort p={p} sort={sort} place="libre" dispatch={dispatch} onFermer={() => setSort(null)} />}
       {de && <ChoixDe titre={de.titre} nombre={de.nombre} faces={de.faces} aide={de.aide} onResultat={de.onResultat} onFermer={() => setDe(null)} />}
       {regle && <FeuilleRegle regle={regle} onFermer={() => setRegle(null)} />}
     </main>

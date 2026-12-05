@@ -8,7 +8,8 @@ PWA de fiche de personnage et de carnet de campagne pour Donjons & Dragons (règ
 - Tout est modifiable : sur Perso, toucher une case (CA, initiative, vitesse, taille, perception passive, bonus de maîtrise, caractéristique, sauvegarde, compétence, maximum de ressource, mains nues, formations, résistances, vision) fixe une valeur à la main (`Personnage.fiche`, marquée ✎) ou la rend au calcul. Attaques et aptitudes libres : `attaquesLibres`, `aptitudesLibres`.
 - Création par défaut = une fiche à remplir (`src/composants/FormulaireFiche.tsx`, aussi pour « Modifier la fiche ») : l'utilisateur recopie sa fiche papier. Les valeurs recopiées (`Personnage.fiche` : caracs finales, PV max, compétences, expertises) font foi sur les calculs ; les choix de carac/compétence correspondants ne sont plus demandés. La création guidée pas à pas reste accessible.
 - Écrans : Perso, Combat, Sorts (lanceurs), Sac, Carnet, Règles (encyclopédie : règles, états, sorts, dons, équipement…). Plusieurs personnages.
-- Les combats et les dés se jouent en vrai : pas de lanceur de dés. L'app suit les ressources, les cases d'action du tour et les effets en cours.
+- Les combats et les dés se jouent en vrai : pas de lanceur de dés. Combat est une fiche statique (pas de suivi de tour ni de round) : PV, CA, ressources, ennemis, et ce que je peux faire (action, action Bonus, réaction…) ; toucher une option ouvre sa règle et permet de dépenser son coût.
+- Carnet : une note par session (`Personnage.sessionEnCours`) ; les ennemis ajoutés en combat s'y inscrivent (`Note.rencontres`, regroupés par nom), et leurs notes y sont reportées à la fin du combat.
 - Personnage de l'utilisateur : Nain Moine Fermier, Credo de la Paume (test de référence `src/test/pack.ts`).
 
 ## Le contenu du manuel est privé

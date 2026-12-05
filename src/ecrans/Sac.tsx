@@ -36,59 +36,113 @@ function description(x: Entree): Affichable {
   return { nom: x.e.nom, page: x.e.page, resume: x.e.resume ?? '', detail: [x.e.resume ?? '', [x.e.poids ? `${x.e.poids} kg` : '', x.e.prix ?? ''].filter(Boolean).join(' · ')].filter(Boolean) }
 }
 
+const GENRES: { id: Entree['genre']; nom: string }[] = [
+  { id: 'objet', nom: 'Objets' },
+  { id: 'arme', nom: 'Armes' },
+  { id: 'armure', nom: 'Armures' },
+]
+
+/** Ajouter : chercher, ou parcourir par genre ; un nom inconnu devient un objet libre. */
 function FeuilleAjout({ onAjouter, onFermer }: { onAjouter: (o: ObjetInventaire) => void; onFermer: () => void }) {
   const [recherche, setRecherche] = useState('')
-  const resultats = recherche.trim() ? toutEquipement().filter((x) => correspond(x.e.nom, recherche)).slice(0, 40) : []
+  const [genre, setGenre] = useState<Entree['genre']>('objet')
+  const [quantite, setQuantite] = useState(1)
+  const tout = toutEquipement()
+  const resultats = recherche.trim() ? tout.filter((x) => correspond(x.e.nom, recherche)).slice(0, 40) : tout.filter((x) => x.genre === genre).sort((a, b) => a.e.nom.localeCompare(b.e.nom))
+  const ajouter = (o: Omit<ObjetInventaire, 'uid' | 'quantite'>) => {
+    onAjouter({ ...o, uid: nouvelId(), quantite })
+    onFermer()
+  }
   return (
-    <Feuille titre="Ajouter" onFermer={onFermer}>
-      <input className="champ" autoFocus placeholder="Arme, armure, objet…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+    <Feuille titre="Ajouter au sac" onFermer={onFermer}>
+      <input className="champ" placeholder="Chercher : corde, potion, épée…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+      <div className="ligne-quantite">
+        <span className="etiquette">Quantité</span>
+        <div className="pas">
+          <button className="bouton rond" aria-label="Un de moins" disabled={quantite <= 1} onClick={() => setQuantite(quantite - 1)}>
+            −
+          </button>
+          <output>{quantite}</output>
+          <button className="bouton rond" aria-label="Un de plus" onClick={() => setQuantite(quantite + 1)}>
+            +
+          </button>
+        </div>
+      </div>
+      {recherche.trim() ? (
+        <button className="bouton large" onClick={() => ajouter({ nom: recherche.trim() })}>
+          + Objet libre « {recherche.trim()} »
+        </button>
+      ) : (
+        <div className="puces">
+          {GENRES.map((g) => (
+            <button key={g.id} className={`puce ${genre === g.id ? 'choisi' : ''}`} onClick={() => setGenre(g.id)}>
+              {g.nom}
+            </button>
+          ))}
+        </div>
+      )}
       <ul className="liste-choix">
         {resultats.map((x) => (
           <li key={x.e.id}>
-            <button
-              className="choix-principal"
-              onClick={() => {
-                onAjouter({ uid: nouvelId(), ref: x.e.id, nom: x.e.nom, quantite: 1, poids: x.e.poids })
-                onFermer()
-              }}
-            >
+            <button className="choix-principal" onClick={() => ajouter({ ref: x.e.id, nom: x.e.nom, poids: x.e.poids })}>
               <strong>{x.e.nom}</strong>
               <small>{description(x).resume}</small>
             </button>
           </li>
         ))}
-        {recherche.trim() && (
-          <li>
-            <button
-              className="choix-principal"
-              onClick={() => {
-                onAjouter({ uid: nouvelId(), nom: recherche.trim(), quantite: 1 })
-                onFermer()
-              }}
-            >
-              <strong>+ « {recherche.trim()} »</strong>
-              <small>Objet libre</small>
-            </button>
-          </li>
-        )}
+        {recherche.trim() && resultats.length === 0 && <li className="aide centre">Pas dans le manuel : ajoute-le comme objet libre.</li>}
       </ul>
     </Feuille>
+  )
+}
+
+/** Ce qu'on lit d'un coup d'œil sous le nom : attaque, CA, note. */
+function infos(p: Personnage, o: ObjetInventaire): string {
+  const arme = armeDe(o.ref)
+  const armure = armureDe(o.ref)
+  const parts: string[] = []
+  if (arme) {
+    const att = attaqueArme(p, arme)
+    parts.push(`${formatMod(att.toucher)} · ${att.degats} ${arme.typeDegats}${att.maitrise ? '' : ' · non maîtrisée'}`)
+  }
+  if (armure) parts.push(description({ genre: 'armure', e: armure }).resume)
+  if (o.note) parts.push(o.note)
+  return parts.join(' · ')
+}
+
+function LigneObjet({ p, o, onOuvrir }: { p: Personnage; o: ObjetInventaire; onOuvrir: () => void }) {
+  const i = infos(p, o)
+  return (
+    <li>
+      <button className="ligne-regle ligne-objet" onClick={onOuvrir}>
+        <span>
+          <strong>{o.nom}</strong>
+          {i && <small>{i}</small>}
+        </span>
+        {o.quantite > 1 && <span className="quantite">×{o.quantite}</span>}
+      </button>
+    </li>
   )
 }
 
 export function Sac({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Action> }) {
   const [ajout, setAjout] = useState(false)
   const [piece, setPiece] = useState<keyof Pieces | null>(null)
-  const [ouvert, setOuvert] = useState<ObjetInventaire | null>(null)
-  const [poids, setPoids] = useState(false)
+  const [ouvertId, setOuvertId] = useState<string | null>(null)
+  const [recherche, setRecherche] = useState('')
   const maj = (o: ObjetInventaire) => dispatch({ type: 'objet', objet: o })
+  const ouvert = p.inventaire.find((o) => o.uid === ouvertId) ?? null
+  const equipable = (o: ObjetInventaire) => !!(armeDe(o.ref) || armureDe(o.ref))
+  const trie = [...p.inventaire].filter((o) => correspond(`${o.nom} ${o.note ?? ''}`, recherche)).sort((a, b) => a.nom.localeCompare(b.nom))
+  const portes = trie.filter((o) => o.equipe)
+  const sac = trie.filter((o) => !o.equipe)
 
   return (
     <main className="ecran">
       <header className="tete">
         <h1>Sac</h1>
         <button className="bouton principal" onClick={() => setAjout(true)}>
-          Ajouter
+          + Ajouter
         </button>
       </header>
 
@@ -101,47 +155,36 @@ export function Sac({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Action>
         ))}
       </section>
 
-      <ul className="inventaire">
-        {p.inventaire.map((o) => {
-          const arme = armeDe(o.ref)
-          const armure = armureDe(o.ref)
-          const att = arme ? attaqueArme(p, arme) : null
-          return (
-            <li key={o.uid} className={o.equipe ? 'equipe' : ''}>
-              <button className="objet-nom" onClick={() => setOuvert(o)}>
-                <strong>{o.nom}</strong>
-                {att && (
-                  <small>
-                    {formatMod(att.toucher)} · {att.degats} {arme!.typeDegats}
-                    {!att.maitrise && ' · non maîtrisée'}
-                  </small>
-                )}
-                {armure && <small>{description({ genre: 'armure', e: armure }).resume}</small>}
-                {o.note && <small>{o.note}</small>}
-              </button>
-              {(arme || armure) && (
-                <button className={`puce ${o.equipe ? 'choisi' : ''}`} aria-pressed={!!o.equipe} onClick={() => maj({ ...o, equipe: !o.equipe })}>
-                  {o.equipe ? 'Équipé' : 'Équiper'}
-                </button>
-              )}
-              <div className="pas">
-                <button className="bouton rond" aria-label={`Retirer un ${o.nom}`} onClick={() => (o.quantite > 1 ? maj({ ...o, quantite: o.quantite - 1 }) : dispatch({ type: 'retirerObjet', uid: o.uid }))}>
-                  −
-                </button>
-                <output>{o.quantite}</output>
-                <button className="bouton rond" aria-label={`Ajouter un ${o.nom}`} onClick={() => maj({ ...o, quantite: o.quantite + 1 })}>
-                  +
-                </button>
-              </div>
-            </li>
-          )
-        })}
-        {p.inventaire.length === 0 && <li className="aide centre">Sac vide.</li>}
-      </ul>
+      {p.inventaire.length > 8 && <input className="champ" placeholder="Chercher dans le sac" value={recherche} onChange={(e) => setRecherche(e.target.value)} />}
 
-      <button className="bouton discret large" onClick={() => setPoids(!poids)}>
-        {poids ? `Poids total : ${String(poidsTotal(p.inventaire)).replace('.', ',')} kg` : 'Afficher le poids'}
-      </button>
+      {portes.length > 0 && (
+        <section className="case">
+          <header className="case-tete">
+            <h2>Équipé</h2>
+            <span className="note">en main ou porté</span>
+          </header>
+          <ul className="liste regles">
+            {portes.map((o) => (
+              <LigneObjet key={o.uid} p={p} o={o} onOuvrir={() => setOuvertId(o.uid)} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="case">
+        <header className="case-tete">
+          <h2>Dans le sac</h2>
+          <span className="note">{sac.length}</span>
+        </header>
+        <ul className="liste regles">
+          {sac.map((o) => (
+            <LigneObjet key={o.uid} p={p} o={o} onOuvrir={() => setOuvertId(o.uid)} />
+          ))}
+          {sac.length === 0 && <li className="aide centre">{recherche ? 'Rien ne correspond.' : p.inventaire.length ? 'Tout est équipé.' : 'Sac vide : touche « + Ajouter ».'}</li>}
+        </ul>
+      </section>
+
+      <p className="aide centre">Poids total : {String(poidsTotal(p.inventaire)).replace('.', ',')} kg</p>
 
       {ajout && <FeuilleAjout onAjouter={maj} onFermer={() => setAjout(false)} />}
       {piece && (
@@ -160,19 +203,49 @@ export function Sac({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Action>
           const x = entreeDe(ouvert.ref)
           const regle: Affichable = x ? description(x) : { nom: ouvert.nom, page: 0, resume: 'Objet libre' }
           return (
-            <FeuilleRegle regle={regle.page ? regle : { ...regle, page: 213 }} onFermer={() => setOuvert(null)}>
+            <FeuilleRegle regle={regle.page ? regle : { ...regle, page: 213 }} onFermer={() => setOuvertId(null)}>
+              <div className="ligne-quantite">
+                <span className="etiquette">Quantité</span>
+                <div className="pas">
+                  <button className="bouton rond" aria-label="Un de moins" disabled={ouvert.quantite <= 1} onClick={() => maj({ ...ouvert, quantite: ouvert.quantite - 1 })}>
+                    −
+                  </button>
+                  <output>{ouvert.quantite}</output>
+                  <button className="bouton rond" aria-label="Un de plus" onClick={() => maj({ ...ouvert, quantite: ouvert.quantite + 1 })}>
+                    +
+                  </button>
+                </div>
+              </div>
+              {equipable(ouvert) ? (
+                <button className={`bouton large ${ouvert.equipe ? '' : 'principal'}`} onClick={() => maj({ ...ouvert, equipe: !ouvert.equipe })}>
+                  {ouvert.equipe ? 'Ranger dans le sac' : armeDe(ouvert.ref) ? "Équiper (visible dans Combat)" : 'Équiper (compte dans la CA)'}
+                </button>
+              ) : (
+                <button
+                  className="bouton principal large"
+                  onClick={() => {
+                    if (ouvert.quantite > 1) maj({ ...ouvert, quantite: ouvert.quantite - 1 })
+                    else {
+                      dispatch({ type: 'retirerObjet', uid: ouvert.uid })
+                      setOuvertId(null)
+                    }
+                  }}
+                >
+                  Utiliser un{ouvert.quantite > 1 ? ` (reste ${ouvert.quantite - 1})` : ' (le dernier)'}
+                </button>
+              )}
               <label className="bloc">
                 <span className="etiquette">Note</span>
                 <input className="champ" defaultValue={ouvert.note ?? ''} onBlur={(e) => maj({ ...ouvert, note: e.target.value || undefined })} placeholder="Charges, détails…" />
               </label>
               <button
-                className="bouton large"
+                className="bouton discret large"
                 onClick={() => {
                   dispatch({ type: 'retirerObjet', uid: ouvert.uid })
-                  setOuvert(null)
+                  setOuvertId(null)
                 }}
               >
-                Jeter
+                Jeter {ouvert.quantite > 1 ? `les ${ouvert.quantite}` : ''}
               </button>
             </FeuilleRegle>
           )

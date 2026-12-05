@@ -1652,3 +1652,141 @@ button.tuile {
   align-items: center;
   gap: 5px;
 }
+
+/* Combat statique */
+.intertitre {
+  margin: 14px 2px 2px;
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--discret);
+}
+.depliant.partie-tour summary {
+  justify-content: flex-start;
+  min-height: 52px;
+}
+.depliant.partie-tour summary .note {
+  margin-left: auto;
+}
+.sous-depliant {
+  margin-top: 6px;
+  border-top: 1px solid var(--trait);
+}
+.sous-depliant summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  font-size: 0.9rem;
+  color: var(--bronze);
+  cursor: pointer;
+}
+.tuiles.compactes .chiffre.chiffre-texte {
+  font-size: 1.35rem;
+}
+.case-pied {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 16px 12px;
+}
+.etats-combat {
+  margin: 4px 0;
+}
+
+/* Carnet : session en cours */
+.session-courante .session-corps {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 16px 8px;
+  background: none;
+  border: none;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+}
+.session-courante .apercu {
+  white-space: pre-line;
+  color: var(--texte);
+  font-size: 0.92rem;
+}
+.session-courante .ligne-boutons {
+  padding: 0 16px 14px;
+}
+.puce.statique {
+  pointer-events: none;
+  min-height: 34px;
+}
+.bouton-session {
+  min-height: 64px;
+  margin: 8px 0;
+}
+.ennemis-note {
+  color: var(--accent) !important;
+}
+.rencontres {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+}
+.liste-rencontres {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.liste-rencontres li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--trait);
+  border-radius: 8px;
+  background: var(--surface-haute);
+}
+.rencontre-tete,
+.ligne-quantite {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ajout-rencontre,
+.ligne-titre-note {
+  display: flex;
+  gap: 8px;
+}
+.ajout-rencontre .champ,
+.ligne-titre-note .champ {
+  flex: 1;
+  min-width: 0;
+}
+.ligne-titre-note .champ-date {
+  flex: 0 0 9.5rem;
+}
+
+/* Sac */
+.ligne-objet .quantite {
+  flex: none;
+  font-family: var(--titre);
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--bronze);
+}
+.ligne-quantite {
+  margin: 10px 0;
+}
+.emplacements-ligne .vitesse-ligne {
+  color: var(--texte);
+  font-weight: 600;
+}
+textarea.champ {
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.45;
+}
