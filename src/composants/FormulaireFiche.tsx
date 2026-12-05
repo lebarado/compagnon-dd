@@ -71,7 +71,7 @@ export function appliquer(p: Personnage, v: ValeursFiche): Personnage {
     bonusHistorique: {},
     langues: v.langues,
     pieces: { ...p.pieces, po: v.po },
-    fiche: { ...p.fiche, caracs: v.caracs, competences: v.competences, expertises: v.expertises },
+    fiche: { ...p.fiche, caracs: v.caracs, competences: v.competences, expertises: v.expertises, niveau: v.niveau },
   }
   return { ...q, fiche: { ...q.fiche, pvMax: v.pvMax ?? pvMaxCalcule(q) } }
 }

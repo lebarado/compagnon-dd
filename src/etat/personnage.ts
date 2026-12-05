@@ -129,6 +129,11 @@ export interface Personnage {
  * règle de table). Absente = calcul de l'app.
  */
 export interface Fiche {
+  /**
+   * Niveau auquel la fiche papier a été recopiée : ce qui est gagné aux niveaux suivants
+   * (amélioration de caractéristique, expertise…) se demande et s'ajoute aux valeurs reportées.
+   */
+  niveau?: number
   caracs?: Record<IdCarac, number>
   pvMax?: number
   competences?: string[]
@@ -240,7 +245,7 @@ export type Action =
   | { type: 'creer'; personnage: Personnage }
   | { type: 'modifier'; personnage: Personnage }
   | { type: 'degats'; montant: number }
-  | { type: 'soins'; montant: number }
+  | { type: 'soins'; montant: number; /** Ce qui soigne (potion…), pour le libellé d'annulation. */ source?: string }
   | { type: 'pvTemp'; montant: number }
   | { type: 'ressource'; id: string; delta: number }
   | { type: 'utiliser'; place: Place; demande: Demande }
@@ -556,8 +561,11 @@ export function reducteur(p: Personnage | null, a: Action): Personnage | null {
       if (p.niveau >= NIVEAU_MAX) return p
       const fixe = regles.classes[p.classe].deDeVie / 2 + 1
       const ajustement = a.pv === 'fixe' ? 0 : a.pv - fixe
+      // Fiche reportée avant cette version : on la date du niveau actuel.
+      const fiche = p.fiche && p.fiche.niveau === undefined && (p.fiche.caracs || p.fiche.competences || p.fiche.expertises) ? { ...p.fiche, niveau: p.niveau } : p.fiche
       const q: Personnage = {
         ...p,
+        fiche,
         niveau: p.niveau + 1,
         ajustementPvMax: p.ajustementPvMax + ajustement,
         sousClasse: a.sousClasse !== undefined ? a.sousClasse : p.sousClasse,
@@ -566,7 +574,7 @@ export function reducteur(p: Personnage | null, a: Action): Personnage | null {
       let r: Personnage
       if (p.fiche?.pvMax) {
         const gain = pvMaxCalcule(q) - pvMaxCalcule(p)
-        r = recadrer({ ...q, fiche: { ...p.fiche, pvMax: p.fiche.pvMax + gain }, pv: p.pv + gain })
+        r = recadrer({ ...q, fiche: { ...q.fiche, pvMax: p.fiche.pvMax + gain }, pv: p.pv + gain })
       } else r = recadrer({ ...q, pv: p.pv + (pvMax(q) - pvMax(p)) })
       return { ...r, nouveautes: { niveau: r.niveau, liste: cumulerNouveautes(p.nouveautes?.liste ?? [], nouveautesNiveau(p, r)) } }
     }

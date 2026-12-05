@@ -50,6 +50,10 @@ Le PDF (`reference/manuel-des-joueurs-2024.pdf`, scan) ne doit jamais être lu e
 - `src/etat/personnage.ts` (état v2, réducteur), `combat.ts` (tour en cours), `stockage.ts` (localStorage, export/import).
 - `src/ecrans/` : un fichier par écran ; `src/composants/Feuille.tsx` : panneau du bas.
 - Montée de niveau en revue (`FeuilleNiveau` dans `Perso.tsx`) : rien ne change avant « Valider ». Sous-classe, puis chaque nouveauté (`nouveautesNiveau` dans `src/regles/niveau.ts` : aptitudes, BM, PV, CA, vitesse, mains nues, ressources, emplacements, sorts, choix), puis les PV. Une fois validées, elles restent dans `Personnage.nouveautes` : pastilles rouges (`src/composants/Nouveautes.tsx`) sur l'onglet et l'élément concerné, retirées quand on le touche (action `vu`) ou par « Tout vu ».
+- Fiche recopiée : `Fiche.niveau` date la recopie (posé à la création, ou à la première montée de niveau pour les anciennes fiches). Ce qui est gagné après (amélioration de caractéristique, compétences, expertises) se demande et s'ajoute aux valeurs reportées (`apresFiche` dans `calculs.ts`).
+- Annuler : les gestes de partie (PV, ressources, options de combat, repos, niveau, suppressions…) affichent un bandeau « Annuler » 5 s au-dessus des onglets (`src/etat/annulable.ts`, `src/composants/Annulation.tsx`, branché dans `App.tsx`). Les appuis répétés (−1 PV…) se cumulent. Pas de confirmation quand l'annulation suffit (Fin du combat).
+- Panneaux (`Feuille`) : en-tête collant, poignée à glisser vers le bas, le geste Retour du téléphone ferme le panneau du dessus (une entrée d'historique tant qu'un panneau est ouvert).
+- L'onglet courant est gardé (localStorage `onglet`) ; toucher un champ de nombre sélectionne sa valeur (`main.tsx`).
 - Tests : `src/regles/*.test.ts`, `src/etat/*.test.ts`. Aucune régression à la montée de niveau.
 
 ## Contraintes de design (non négociables)

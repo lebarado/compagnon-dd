@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { regles } from '../regles/pack'
-import { correspond, nomCarac, nomCompetence } from '../regles/noms'
+import { correspond, nomCarac, nomCompetence, slug } from '../regles/noms'
 import type { Aptitude, Sort } from '../regles/types'
 import { FeuilleRegle, LigneRegle, type Affichable } from '../composants/Feuille'
 import { aIcone, Embleme, Icone, type NomIcone } from '../composants/Icone'
@@ -131,9 +131,20 @@ export function Encyclopedie({ p }: { p: Personnage | null }) {
   if (recherche.trim()) {
     const parNom = index.filter((x) => correspond(x.nom, recherche))
     const parTexte = recherche.trim().length >= 3 ? index.filter((x) => !correspond(x.nom, recherche) && correspond(x.index, recherche)) : []
-    const tous = [...parNom, ...parTexte]
-    corps = tous.length ? (
-      RUBRIQUES.map((r) => {
+    // Les noms qui commencent par la recherche passent devant, toutes rubriques confondues.
+    const q = slug(recherche)
+    const proches = parNom.filter((x) => slug(x.nom).startsWith(q)).slice(0, 3)
+    const tous = [...parNom, ...parTexte].filter((x) => !proches.includes(x))
+    corps = tous.length + proches.length ? (
+      <>
+      {proches.length > 0 && (
+        <Section titre="Le plus proche">
+          {proches.map((x) => (
+            <LigneRegle key={x.cle} titre={x.nom} sous={`${x.sous}${x.resume ? ` · ${x.resume}` : ''}`} page={x.page} onClick={() => ouvrir(x)} />
+          ))}
+        </Section>
+      )}
+      {RUBRIQUES.map((r) => {
         const lot = tous.filter((x) => x.rubrique === r.id)
         return (
           lot.length > 0 && (
@@ -144,7 +155,8 @@ export function Encyclopedie({ p }: { p: Personnage | null }) {
             </Section>
           )
         )
-      })
+      })}
+      </>
     ) : (
       <p className="aide centre">Rien trouvé.</p>
     )

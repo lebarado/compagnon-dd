@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CARACS, regles } from '../regles/pack'
 import { competencesMaitrisees, donsAcquis, formatMod, modificateur, valeurCarac } from '../regles/calculs'
 import { correspond, nomCarac, nomCompetence } from '../regles/noms'
@@ -197,13 +197,11 @@ export function FeuilleChoix({
 }) {
   const [ouvert, setOuvert] = useState(0)
   const courant = enAttente[Math.min(ouvert, enAttente.length - 1)]
-  if (!courant) {
-    return (
-      <Feuille titre="Choix" onFermer={onFermer}>
-        <p className="aide">Tous les choix sont faits.</p>
-      </Feuille>
-    )
-  }
+  // Dernier choix fait : la feuille se referme d'elle-même.
+  useEffect(() => {
+    if (!courant) onFermer()
+  }, [courant, onFermer])
+  if (!courant) return null
   return (
     <Feuille titre={`${courant.source.regle.nom} : ${courant.choix.nom}`} onFermer={onFermer}>
       {enAttente.length > 1 && (

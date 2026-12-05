@@ -64,6 +64,11 @@ export function aptitudesAcquises(p: Personnage, r?: R): (Aptitude & { cle: stri
   return liste.sort((a, b) => a.niveau - b.niveau)
 }
 
+/** Source gagnée après la recopie de la fiche papier : ses effets s'ajoutent aux valeurs reportées. */
+export function apresFiche(p: Personnage, s: Source): boolean {
+  return p.fiche?.niveau !== undefined && (s.niveau ?? 1) > p.fiche.niveau
+}
+
 /** Choix proposés par une source et réponses enregistrées. */
 export function reponses(p: Personnage, cle: string, choix: Choix): string[] {
   return p.choix[`${cle}>${choix.id}`] ?? []
@@ -76,10 +81,10 @@ function* deplier(p: Personnage, r: R, source: Source, profondeur: number): Gene
     for (const id of reponses(p, source.cle, c)) {
       if (c.type === 'don') {
         const don = r.dons[id]
-        if (don) yield* deplier(p, r, { cle: `${source.cle}>${c.id}:${id}`, origine: 'choix', regle: { ...don, id } }, profondeur + 1)
+        if (don) yield* deplier(p, r, { cle: `${source.cle}>${c.id}:${id}`, origine: 'choix', regle: { ...don, id }, niveau: source.niveau }, profondeur + 1)
       } else if (c.type === 'option') {
         const option = c.options?.find((o) => o.id === id)
-        if (option) yield* deplier(p, r, { cle: `${source.cle}>${c.id}:${id}`, origine: 'choix', regle: option }, profondeur + 1)
+        if (option) yield* deplier(p, r, { cle: `${source.cle}>${c.id}:${id}`, origine: 'choix', regle: option, niveau: source.niveau }, profondeur + 1)
       }
     }
   }
@@ -100,10 +105,10 @@ export function sources(p: Personnage, r?: R): Source[] {
 function calculerSources(p: Personnage, rr: R): Source[] {
   const racines: Source[] = [
     ...aptitudesAcquises(p, rr).map((a) => ({ cle: a.cle, origine: a.origine, regle: a, niveau: a.niveau })),
-    ...rr.especes[p.espece].traits.filter((t) => (t.niveau ?? 1) <= p.niveau).map((t) => ({ cle: `espece:${p.espece}:${t.id}`, origine: 'espece' as const, regle: t })),
+    ...rr.especes[p.espece].traits.filter((t) => (t.niveau ?? 1) <= p.niveau).map((t) => ({ cle: `espece:${p.espece}:${t.id}`, origine: 'espece' as const, regle: t, niveau: t.niveau ?? 1 })),
   ]
   const donHistorique = rr.dons[rr.historiques[p.historique].don]
-  if (donHistorique) racines.push({ cle: `historique:${p.historique}:don`, origine: 'historique', regle: { ...donHistorique, id: rr.historiques[p.historique].don } })
+  if (donHistorique) racines.push({ cle: `historique:${p.historique}:don`, origine: 'historique', regle: { ...donHistorique, id: rr.historiques[p.historique].don }, niveau: 1 })
   return racines.flatMap((s) => [...deplier(p, rr, s, 0)])
 }
 
@@ -117,11 +122,12 @@ export function donsAcquis(p: Personnage, r?: R): { cle: string; don: Don & { id
 
 /** Choix encore ouverts (réponses manquantes), dans l'ordre des sources. */
 export function choixEnAttente(p: Personnage, r?: R): { cle: string; source: Source; choix: Choix; manque: number }[] {
-  // Valeurs reportées depuis la fiche papier : ces choix y sont déjà comptés.
-  const inutile = (c: Choix) => (c.type === 'carac' && !!p.fiche?.caracs) || ((c.type === 'competence' || c.type === 'expertise') && !!p.fiche?.competences)
+  // Valeurs reportées depuis la fiche papier : ces choix y sont déjà comptés, sauf ceux gagnés depuis.
+  const inutile = (c: Choix, s: Source) =>
+    !apresFiche(p, s) && ((c.type === 'carac' && !!p.fiche?.caracs) || ((c.type === 'competence' || c.type === 'expertise') && !!p.fiche?.competences))
   return sources(p, r).flatMap((s) =>
     (s.regle.choix ?? [])
-      .filter((c) => !inutile(c))
+      .filter((c) => !inutile(c, s))
       .map((c) => ({ cle: `${s.cle}>${c.id}`, source: s, choix: c, manque: c.nombre - reponses(p, s.cle, c).length }))
       .filter((x) => x.manque > 0),
   )
@@ -165,11 +171,11 @@ export function conditionsRemplies(p: Personnage, conditions: Condition[] | unde
 
 /** Valeur après historique (p. 38), dons et choix de caractéristique, puis aptitudes comme Esprit et corps (p. 129). */
 export function valeurCarac(p: Personnage, carac: IdCarac, r?: R): number {
-  // Valeur reportée de la fiche papier : elle fait foi.
-  if (p.fiche?.caracs?.[carac] !== undefined) return p.fiche.caracs[carac]
   const rr = reg(r)
-  let v = p.caracsBase[carac] + (p.bonusHistorique[carac] ?? 0)
-  const toutes = sources(p, rr)
+  // Valeur reportée de la fiche papier : elle fait foi ; seuls s'y ajoutent les gains des niveaux suivants.
+  const reportee = p.fiche?.caracs?.[carac]
+  let v = reportee ?? p.caracsBase[carac] + (p.bonusHistorique[carac] ?? 0)
+  const toutes = reportee === undefined ? sources(p, rr) : sources(p, rr).filter((s) => apresFiche(p, s))
   for (const s of toutes) {
     for (const c of s.regle.choix ?? []) {
       if (c.type !== 'carac') continue
@@ -297,10 +303,11 @@ export function sauvegarde(p: Personnage, carac: IdCarac, r?: R): number {
 }
 
 export function competencesMaitrisees(p: Personnage, r?: R): string[] {
-  if (p.fiche?.competences) return p.fiche.competences
   const rr = reg(r)
-  const liste = [...rr.historiques[p.historique].competences, ...p.competencesClasse]
-  for (const s of sources(p, rr)) {
+  // Fiche papier : ses compétences, plus celles gagnées aux niveaux suivants.
+  const reportees = p.fiche?.competences
+  const liste = reportees ? [...reportees] : [...rr.historiques[p.historique].competences, ...p.competencesClasse]
+  for (const s of reportees ? sources(p, rr).filter((x) => apresFiche(p, x)) : sources(p, rr)) {
     liste.push(...(s.regle.competences ?? []))
     for (const c of s.regle.choix ?? []) if (c.type === 'competence') liste.push(...reponses(p, s.cle, c))
   }
@@ -308,10 +315,9 @@ export function competencesMaitrisees(p: Personnage, r?: R): string[] {
 }
 
 export function expertises(p: Personnage, r?: R): string[] {
-  if (p.fiche?.expertises) return p.fiche.expertises
-  return [
-    ...new Set(sources(p, r).flatMap((s) => (s.regle.choix ?? []).filter((c) => c.type === 'expertise').flatMap((c) => reponses(p, s.cle, c)))),
-  ]
+  const reportees = p.fiche?.expertises
+  const s = reportees ? sources(p, r).filter((x) => apresFiche(p, x)) : sources(p, r)
+  return [...new Set([...(reportees ?? []), ...s.flatMap((x) => (x.regle.choix ?? []).filter((c) => c.type === 'expertise').flatMap((c) => reponses(p, x.cle, c)))])]
 }
 
 /** p. 40 ; Expertise double le bonus (p. 367). */

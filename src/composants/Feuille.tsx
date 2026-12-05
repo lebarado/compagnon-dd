@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 export interface Affichable {
   nom: string
@@ -9,18 +9,94 @@ export interface Affichable {
   info?: string
 }
 
-/** Panneau qui monte du bas de l'écran. Se ferme en touchant le fond, le bouton ou Échap. */
+/*
+ * Panneaux ouverts, du plus ancien au plus récent. Le geste « Retour » du téléphone ferme le dernier
+ * au lieu de quitter l'app : une entrée d'historique tant qu'au moins un panneau est ouvert.
+ */
+const pile: { fermer: () => void }[] = []
+let retoursAIgnorer = 0
+let ecoute = false
+
+function surRetour() {
+  if (retoursAIgnorer > 0) {
+    retoursAIgnorer--
+    return
+  }
+  const haut = pile[pile.length - 1]
+  if (!haut) return
+  haut.fermer()
+  // D'autres panneaux restent ouverts dessous : le prochain Retour les fermera aussi.
+  if (pile.length > 1) history.pushState({ feuille: true }, '')
+}
+
+function ouvrirDansPile(entree: { fermer: () => void }) {
+  if (!ecoute) {
+    window.addEventListener('popstate', surRetour)
+    ecoute = true
+  }
+  if (pile.length === 0 && !history.state?.feuille) history.pushState({ feuille: true }, '')
+  pile.push(entree)
+}
+
+function retirerDePile(entree: { fermer: () => void }) {
+  const i = pile.indexOf(entree)
+  if (i >= 0) pile.splice(i, 1)
+  // Fermé par un bouton : on retire l'entrée d'historique, une fois sûr qu'aucun panneau n'a pris la suite.
+  setTimeout(() => {
+    if (pile.length === 0 && history.state?.feuille) {
+      retoursAIgnorer++
+      history.back()
+    }
+  }, 0)
+}
+
+/**
+ * Panneau qui monte du bas de l'écran. Se ferme en touchant le fond, le bouton, Échap,
+ * le geste Retour du téléphone, ou en le faisant glisser vers le bas par sa poignée.
+ */
 export function Feuille({ titre, onFermer, children }: { titre: string; onFermer: () => void; children: ReactNode }) {
+  const fermer = useRef(onFermer)
+  fermer.current = onFermer
+  const [glisse, setGlisse] = useState(0)
+  const depart = useRef<number | null>(null)
+
   useEffect(() => {
-    const surTouche = (e: KeyboardEvent) => e.key === 'Escape' && onFermer()
+    const surTouche = (e: KeyboardEvent) => e.key === 'Escape' && fermer.current()
     window.addEventListener('keydown', surTouche)
-    return () => window.removeEventListener('keydown', surTouche)
-  }, [onFermer])
+    const entree = { fermer: () => fermer.current() }
+    ouvrirDansPile(entree)
+    return () => {
+      window.removeEventListener('keydown', surTouche)
+      retirerDePile(entree)
+    }
+  }, [])
+
+  const poignee = {
+    onTouchStart: (e: React.TouchEvent) => {
+      depart.current = e.touches[0].clientY
+    },
+    onTouchMove: (e: React.TouchEvent) => {
+      if (depart.current !== null) setGlisse(Math.max(0, e.touches[0].clientY - depart.current))
+    },
+    onTouchEnd: () => {
+      if (glisse > 90) onFermer()
+      depart.current = null
+      setGlisse(0)
+    },
+  }
 
   return (
     <div className="voile" onClick={onFermer}>
-      <section className="feuille" role="dialog" aria-modal="true" aria-label={titre} onClick={(e) => e.stopPropagation()}>
-        <header className="feuille-tete">
+      <section
+        className={`feuille ${glisse ? 'glisse' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={titre}
+        onClick={(e) => e.stopPropagation()}
+        style={glisse ? { transform: `translateY(${glisse}px)` } : undefined}
+      >
+        <header className="feuille-tete" {...poignee}>
+          <span className="poignee" aria-hidden="true" />
           <h2>{titre}</h2>
           <button className="bouton discret" onClick={onFermer}>
             Fermer

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { chargerPack, definirRegles } from './regles/pack'
 import type { Pack } from './regles/types'
 import { incantationDe, sortsAccordes, sortsChoisis } from './regles/calculs'
@@ -18,6 +18,8 @@ import { Bulle } from './composants/Nouveautes'
 import { useSession } from './etat/useSession'
 import { lireRecit } from './composants/Recit'
 import { Feuille } from './composants/Feuille'
+import { Annulation } from './composants/Annulation'
+import { actionDeFond, libelleAnnulable } from './etat/annulable'
 
 type IdOnglet = 'perso' | 'combat' | 'sorts' | 'sac' | 'carnet' | 'regles'
 type Vue = 'onglets' | 'creation' | 'personnages' | 'pack'
@@ -33,7 +35,9 @@ export function App() {
   const [pack, setPack] = useState<Pack | null | undefined>(undefined)
   const [personnages, setPersonnages] = useState<Personnage[]>(initial.personnages)
   const [actif, setActif] = useState<string | null>(initial.actif)
-  const [onglet, setOnglet] = useState<IdOnglet>('perso')
+  // Onglet gardé : après une mise en veille où le téléphone a fermé l'app, on revient au même endroit.
+  const [onglet, setOnglet] = useState<IdOnglet>(() => (localStorage.getItem('onglet') as IdOnglet | null) ?? 'perso')
+  useEffect(() => localStorage.setItem('onglet', onglet), [onglet])
   const [vue, setVue] = useState<Vue>('onglets')
   // Récit reçu par un lien (#recit=…) : proposé au personnage affiché.
   const [recitRecu, setRecitRecu] = useState(() => lireRecit(window.location.hash))
@@ -68,10 +72,43 @@ export function App() {
   }, [onglet, vue, actif])
 
   const p = personnages.find((x) => x.id === actif) ?? null
+  // Dernier geste annulable : l'état d'avant, rendu tel quel par « Annuler ».
+  // Les appuis répétés (−1 PV, −1 Credo…) se cumulent en un seul geste.
+  const [annulable, setAnnulable] = useState<{ libelle: string; avant: Personnage; cle: number; serie?: string; total?: number } | null>(null)
+  const courantRef = useRef(personnages)
+  courantRef.current = personnages
+  const annulableRef = useRef(annulable)
+  annulableRef.current = annulable
   const dispatch = useCallback(
-    (a: Action) => setPersonnages((liste) => liste.map((x) => (x.id === actif ? (reducteur(x, a) ?? x) : x))),
+    (a: Action) => {
+      const avant = courantRef.current.find((x) => x.id === actif)
+      const apres = avant ? reducteur(avant, a) : null
+      const libelle = avant && apres && apres !== avant ? libelleAnnulable(a, avant) : null
+      if (libelle && avant) {
+        const serie = a.type === 'degats' || a.type === 'soins' ? a.type : a.type === 'ressource' ? `res:${a.id}:${Math.sign(a.delta)}` : undefined
+        const pas = a.type === 'degats' || a.type === 'soins' ? a.montant : a.type === 'ressource' ? a.delta : 0
+        const prec = annulableRef.current
+        if (serie && prec?.serie === serie && prec.avant.id === avant.id) {
+          const total = (prec.total ?? 0) + pas
+          const suite = { ...a, montant: Math.abs(total), delta: total } as unknown as Action
+          annulableRef.current = { ...prec, libelle: libelleAnnulable(suite, prec.avant) ?? libelle, cle: Date.now(), total }
+        } else annulableRef.current = { libelle, avant, cle: Date.now(), serie, total: pas }
+        setAnnulable(annulableRef.current)
+      } else if (!actionDeFond(a)) {
+        annulableRef.current = null
+        setAnnulable(null)
+      }
+      setPersonnages((liste) => liste.map((x) => (x.id === actif ? (reducteur(x, a) ?? x) : x)))
+    },
     [actif],
   )
+  const annuler = () => {
+    if (!annulable) return
+    const { avant } = annulable
+    setPersonnages((liste) => liste.map((x) => (x.id === avant.id ? avant : x)))
+    setAnnulable(null)
+  }
+  useEffect(() => setAnnulable(null), [actif])
   // La carte publique se calcule avec les règles : seulement une fois le pack chargé.
   const session = useSession(pack && p && compatible(p, pack) ? p : null, dispatch)
   const installer = (nouveau: Pack) => {
@@ -156,6 +193,7 @@ export function App() {
           </div>
         </Feuille>
       )}
+      {annulable && <Annulation libelle={annulable.libelle} cle={annulable.cle} onAnnuler={annuler} onFin={() => setAnnulable(null)} />}
       <nav className="barre" aria-label="Écrans" style={{ gridTemplateColumns: `repeat(${onglets.length}, 1fr)` }}>
         {onglets.map((o) => (
           <button key={o.id} className={o.id === courant ? 'actif' : ''} aria-current={o.id === courant ? 'page' : undefined} onClick={() => setOnglet(o.id)}>

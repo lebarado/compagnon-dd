@@ -339,7 +339,7 @@ h2 {
   font-size: 1.4rem;
 }
 
-.depliant[open] summary::after {
+.depliant[open] > summary::after {
   content: '−';
 }
 

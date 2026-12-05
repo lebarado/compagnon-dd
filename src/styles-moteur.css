@@ -685,7 +685,10 @@ button.tuile {
 }
 
 .champ.zone {
-  min-height: 200px;
+  /* Deux lignes au moins, puis grandit avec le texte (sans pousser les boutons sous le clavier). */
+  min-height: calc(2lh + 24px);
+  field-sizing: content;
+  max-height: 50vh;
   padding: 12px;
   resize: vertical;
   line-height: 1.5;

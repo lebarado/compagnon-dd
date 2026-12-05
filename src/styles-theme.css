@@ -453,6 +453,11 @@ h1 {
 
 .tuiles.compactes .etiquette {
   width: 100%;
+  text-align: left;
+}
+
+.tuiles.compactes .tuile {
+  align-content: flex-start;
 }
 
 .tuiles.compactes .chiffre {
@@ -1054,7 +1059,7 @@ h2 {
   color: var(--texte);
 }
 
-.depliant[open] summary {
+.depliant[open] > summary {
   box-shadow: inset 0 -1px 0 var(--bord);
   margin: 0 10px;
   padding: 0 6px;
@@ -1359,12 +1364,12 @@ h2 {
   border: 1.3px solid var(--bord);
 }
 
-.maitrise > .rond {
+.maitrise .rond {
   background: var(--texte);
   border-color: var(--texte);
 }
 
-.expertise > .rond {
+.expertise .rond {
   background: var(--accent);
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent);
@@ -1991,15 +1996,6 @@ textarea.champ {
   padding-top: 4px;
   border-top: 1px solid var(--trait);
 }
-.liste-ancienne .maitrise .rond {
-  background: var(--texte);
-  border-color: var(--texte);
-}
-.liste-ancienne .expertise .rond {
-  background: var(--accent);
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent);
-}
 
 /* ---------- Journal de session ---------- */
 .saisie-rapide {
@@ -2138,3 +2134,89 @@ textarea.champ {
   justify-content: center;
   min-width: 0;
 }
+
+/* Repos court : dés lancés, retirables. */
+.ligne-des { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ligne-des small { color: var(--discret); }
+
+/* Panneaux : en-tête collé en haut (Fermer toujours à portée), poignée pour glisser vers le bas. */
+.feuille { position: relative; }
+.feuille.glisse { transition: none; animation: none; }
+.feuille-tete {
+  position: sticky;
+  top: -12px;
+  z-index: 2;
+  margin: -12px -16px 0;
+  padding: 18px 16px 8px;
+  background: var(--surface);
+  touch-action: none;
+}
+.feuille-tete h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.feuille-tete > .bouton { flex-shrink: 0; }
+.poignee {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 40px;
+  height: 4px;
+  margin-left: -20px;
+  border-radius: 2px;
+  background: var(--trait);
+}
+
+/* Annuler le dernier geste : bandeau bref au-dessus des onglets. */
+.annulation {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  z-index: 15;
+  max-width: 496px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 4px 4px 16px;
+  border-radius: 12px;
+  background: var(--texte);
+  color: var(--surface);
+  box-shadow: 0 4px 14px rgba(40, 30, 20, 0.3);
+  font-weight: 600;
+}
+.annulation .bouton {
+  color: #f0c9a8;
+  border-color: transparent;
+  background: transparent;
+  min-height: 48px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .annulation { animation: monter 0.16s ease-out; }
+}
+.annulation > span { flex: 1; min-width: 0; line-height: 1.25; }
+.annulation > .bouton { flex-shrink: 0; }
+
+/* Liste vide : le message respire, centré dans son cadre. */
+.liste > li.aide,
+.liste-choix > li.aide { padding: 14px 16px; text-align: center; border: none; background: none; }
+.ligne-saisie .etoile-saisie { width: 48px; padding: 0; color: var(--epuise); font-size: 1.3rem; }
+.ligne-saisie .etoile-saisie.choisi { color: var(--accent); border-color: var(--accent); }
+
+/* Dépliants : le compteur se range à droite, contre le + / −. */
+.depliant > summary > .note { margin-left: auto; margin-right: 10px; }
+
+/* Cibles tactiles : au moins 44 px pour les gestes de partie. */
+.types-entree .puce { min-height: 44px; }
+.case-tete .bouton.petit { min-height: 44px; }
+
+/* Sorts : les quatre rangements visibles d'un coup, sans défilement caché. */
+.puces.choix-rangement {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  overflow: visible;
+}
+.choix-rangement > .etiquette { grid-column: 1 / -1; }
+.choix-rangement > .puce { padding-left: 4px; padding-right: 4px; justify-content: center; text-align: center; font-size: 0.92rem; min-width: 0; }

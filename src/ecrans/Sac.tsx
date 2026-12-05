@@ -3,7 +3,7 @@ import { armeDe, armureDe, attaqueArme, formatMod } from '../regles/calculs'
 import { entreeDe, poidsTotal, toutEquipement, type Entree } from '../regles/equipement'
 import { correspond } from '../regles/noms'
 import { nouvelId, type Action, type ObjetInventaire, type Personnage, type Pieces } from '../etat/personnage'
-import { Feuille, FeuilleRegle, Pave, type Affichable } from '../composants/Feuille'
+import { ChoixDe, Feuille, FeuilleRegle, Pave, type Affichable } from '../composants/Feuille'
 
 const PIECES: { id: keyof Pieces; nom: string }[] = [
   { id: 'pp', nom: 'pp' },
@@ -129,6 +129,8 @@ export function Sac({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Action>
   const [ajout, setAjout] = useState(false)
   const [piece, setPiece] = useState<keyof Pieces | null>(null)
   const [ouvertId, setOuvertId] = useState<string | null>(null)
+  /** Potion bue : on attend le résultat des dés de soins. */
+  const [boire, setBoire] = useState<{ objet: ObjetInventaire; nombre: number; faces: number; bonus: number } | null>(null)
   const [recherche, setRecherche] = useState('')
   const maj = (o: ObjetInventaire) => dispatch({ type: 'objet', objet: o })
   const ouvert = p.inventaire.find((o) => o.uid === ouvertId) ?? null
@@ -221,18 +223,26 @@ export function Sac({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Action>
                   {ouvert.equipe ? 'Ranger dans le sac' : armeDe(ouvert.ref) ? "Équiper (visible dans Combat)" : 'Équiper (compte dans la CA)'}
                 </button>
               ) : (
-                <button
-                  className="bouton principal large"
-                  onClick={() => {
-                    if (ouvert.quantite > 1) maj({ ...ouvert, quantite: ouvert.quantite - 1 })
-                    else {
-                      dispatch({ type: 'retirerObjet', uid: ouvert.uid })
-                      setOuvertId(null)
-                    }
-                  }}
-                >
-                  Utiliser un{ouvert.quantite > 1 ? ` (reste ${ouvert.quantite - 1})` : ' (le dernier)'}
-                </button>
+                <>
+                  {soinDe(regle.resume) && (
+                    <button className="bouton principal large" onClick={() => setBoire({ objet: ouvert, ...soinDe(regle.resume)! })}>
+                      Boire · {soinDe(regle.resume)!.texte}
+                    </button>
+                  )}
+                  <button
+                    className={`bouton large ${soinDe(regle.resume) ? '' : 'principal'}`}
+                    onClick={() => {
+                      if (ouvert.quantite > 1) maj({ ...ouvert, quantite: ouvert.quantite - 1 })
+                      else {
+                        dispatch({ type: 'retirerObjet', uid: ouvert.uid })
+                        setOuvertId(null)
+                      }
+                    }}
+                  >
+                    {soinDe(regle.resume) ? 'Donner ou utiliser un' : 'Utiliser un'}
+                    {ouvert.quantite > 1 ? ` (reste ${ouvert.quantite - 1})` : ' (le dernier)'}
+                  </button>
+                </>
               )}
               <label className="bloc">
                 <span className="etiquette">Note</span>
@@ -250,6 +260,33 @@ export function Sac({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Action>
             </FeuilleRegle>
           )
         })()}
+      {boire && (
+        <ChoixDe
+          titre={`Soins : ${boire.objet.nom}`}
+          nombre={boire.nombre}
+          faces={boire.faces}
+          aide={boire.bonus ? `le +${boire.bonus} s'ajoute tout seul` : undefined}
+          onResultat={(v) => {
+            const o = boire.objet
+            if (o.quantite > 1) dispatch({ type: 'objet', objet: { ...o, quantite: o.quantite - 1 } })
+            else {
+              dispatch({ type: 'retirerObjet', uid: o.uid })
+              setOuvertId(null)
+            }
+            dispatch({ type: 'soins', montant: v + boire.bonus, source: o.nom })
+          }}
+          onFermer={() => setBoire(null)}
+        />
+      )}
     </main>
   )
+}
+
+/** Objet à boire qui rend des pv (« 2d4 + 2 pv ») : les dés et le bonus. */
+function soinDe(resume: string) {
+  if (!/boire/i.test(resume)) return null
+  const m = resume.match(/(\d+)d(\d+)(?:\s*\+\s*(\d+))?\s*pv/i)
+  if (!m) return null
+  const [, n, f, b] = m
+  return { nombre: Number(n), faces: Number(f), bonus: Number(b ?? 0), texte: `${n}d${f}${b ? ` + ${b}` : ''} PV` }
 }

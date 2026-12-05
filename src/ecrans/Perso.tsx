@@ -6,6 +6,7 @@ import {
   bonusMaitrise,
   classeArmureCalculee,
   pvMaxCalcule,
+  pvMax,
   mainsNues,
   vitesseCalculee,
   choixEnAttente,
@@ -98,8 +99,18 @@ function FeuilleRepos({ p, dispatch, onFermer }: { p: Personnage; dispatch: Disp
           Dés de vie : {restants} d{de} restant{restants > 1 ? 's' : ''}. Chaque dé rend son résultat {formatMod(con)} (minimum 1).
         </p>
         {des.length > 0 && (
-          <p>
-            {des.map((v) => Math.max(1, v + con)).join(' + ')} = <strong>{soins} PV</strong>
+          <p className="ligne-des">
+            <span>
+              {des.map((v) => `${v}${con ? ` ${formatMod(con).replace('+', '+ ').replace('-', '− ')}` : ''}`).join(' · ')} ={' '}
+              <strong>+{soins} PV</strong>
+              <small>
+                {' '}
+                ({p.pv} → {Math.min(pvMax(p), p.pv + soins)})
+              </small>
+            </span>
+            <button className="bouton discret petit" onClick={() => setDes(des.slice(0, -1))} aria-label="Retirer le dernier dé">
+              Retirer
+            </button>
           </p>
         )}
         <div className="ligne-boutons">

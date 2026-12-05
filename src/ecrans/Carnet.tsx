@@ -1,4 +1,4 @@
-import { useRef, useState, type Dispatch } from 'react'
+import { useEffect, useRef, useState, type Dispatch } from 'react'
 import { correspond } from '../regles/noms'
 import {
   ajouterRencontre,
@@ -73,7 +73,14 @@ function SaisieRapide({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Actio
   const [type, setType] = useState<TypeEntree>('fait')
   const [nom, setNom] = useState('')
   const [texte, setTexte] = useState('')
+  const [important, setImportant] = useState(false)
   const champ = useRef<HTMLInputElement>(null)
+  const detail = useRef<HTMLInputElement>(null)
+  // Choisir un type, c'est vouloir noter : le curseur y va directement (pas au premier affichage).
+  const typeChoisi = useRef(false)
+  useEffect(() => {
+    if (typeChoisi.current) champ.current?.focus()
+  }, [type])
   const t = TYPES.find((x) => x.id === type)!
   const fiches = aFiche(type) ? p.notes.filter((n) => n.categorie === type) : []
   // Suggestions : les fiches qui commencent comme ce qu'on tape, sinon les plus récentes.
@@ -81,23 +88,32 @@ function SaisieRapide({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Actio
   const pret = aFiche(type) ? !!nom.trim() : !!texte.trim()
   const noter = () => {
     if (!pret) return
-    dispatch({ type: 'entree', entree: { type, texte }, nom: aFiche(type) ? nom : undefined })
+    dispatch({ type: 'entree', entree: { type, texte, ...(important ? { important: true } : {}) }, nom: aFiche(type) ? nom : undefined })
     setNom('')
     setTexte('')
+    setImportant(false)
     champ.current?.focus()
   }
   return (
     <div className="saisie-rapide">
       <div className="types-entree" role="group" aria-label="Type de note">
         {TYPES.map((x) => (
-          <button key={x.id} className={`puce type-${x.id} ${type === x.id ? 'choisi' : ''}`} aria-pressed={type === x.id} onClick={() => (setType(x.id), setNom(''))}>
+          <button key={x.id} className={`puce type-${x.id} ${type === x.id ? 'choisi' : ''}`} aria-pressed={type === x.id} onClick={() => ((typeChoisi.current = true), setType(x.id), setNom(''), champ.current?.focus())}>
             {x.nom}
           </button>
         ))}
       </div>
       {aFiche(type) && (
         <>
-          <input ref={champ} className="champ" placeholder={t.nomFiche} value={nom} onChange={(e) => setNom(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && noter()} />
+          <input
+            ref={champ}
+            className="champ"
+            placeholder={t.nomFiche}
+            value={nom}
+            enterKeyHint="next"
+            onChange={(e) => setNom(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && (texte.trim() ? noter() : detail.current?.focus())}
+          />
           {suggestions.length > 0 && (
             <div className="puces defilantes">
               {suggestions.map((n) => (
@@ -111,13 +127,17 @@ function SaisieRapide({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Actio
       )}
       <div className="ligne-saisie">
         <input
-          ref={aFiche(type) ? undefined : champ}
+          ref={aFiche(type) ? detail : champ}
           className="champ"
           placeholder={aFiche(type) ? 'Détail (facultatif)' : t.aide}
+          enterKeyHint="done"
           value={texte}
           onChange={(e) => setTexte(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && noter()}
         />
+        <button className={`bouton etoile-saisie ${important ? 'choisi' : ''}`} aria-pressed={important} aria-label="Important" onPointerDown={(e) => e.preventDefault()} onClick={() => setImportant(!important)}>
+          ★
+        </button>
         <button className="bouton principal" disabled={!pret} onClick={noter}>
           Noter
         </button>

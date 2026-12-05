@@ -25,6 +25,13 @@ interface DemandeDe {
   onResultat: (n: number) => void
 }
 
+/** « 1 point de Credo », « 2 emplacements niv. 3 » : le coût en toutes lettres, accordé. */
+function libelleCout(p: Personnage, c: { ressource: string; nombre: number }) {
+  if (c.ressource.startsWith('sort-')) return `${c.nombre} emplacement${c.nombre > 1 ? 's' : ''} niv. ${c.ressource.slice(5)}`
+  const nom = ressources(p).find((r) => r.id === c.ressource)?.nom ?? c.ressource
+  return `${c.nombre} ${nom.replace(/^Points? /i, c.nombre > 1 ? 'points ' : 'point ').replace(/^Utilisations? /i, c.nombre > 1 ? 'utilisations ' : 'utilisation ')}`
+}
+
 function Badge({ o }: { o: { cout?: { ressource: string; nombre: number } } }) {
   if (!o.cout) return null
   const nom = o.cout.ressource.startsWith('sort-') ? `niv. ${o.cout.ressource.slice(5)}` : o.cout.ressource === 'credo' ? 'Credo' : ''
@@ -86,7 +93,6 @@ function Ennemis({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Action> })
   const [edition, setEdition] = useState<Ennemi | null>(null)
   const [nom, setNom] = useState('')
   const [nombre, setNombre] = useState(1)
-  const [fin, setFin] = useState(false)
   const suivant = (s: SanteEnnemi) => SANTE[(SANTE.findIndex((x) => x.id === s) + 1) % SANTE.length].id
   const ajouter = (base: string, n: number) => {
     const deja = ennemis.filter((e) => e.nom === base || e.nom.startsWith(`${base} `)).length
@@ -135,7 +141,7 @@ function Ennemis({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Action> })
           </ul>
           <div className="case-pied">
             {session && <small className="aide">Noté dans « {session.titre} »</small>}
-            <button className="bouton discret petit" onClick={() => setFin(true)}>
+            <button className="bouton discret petit" onClick={() => dispatch({ type: 'finCombat' })}>
               Fin du combat
             </button>
           </div>
@@ -194,14 +200,6 @@ function Ennemis({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Action> })
               OK
             </button>
           </div>
-        </Feuille>
-      )}
-      {fin && (
-        <Feuille titre="Fin du combat" onFermer={() => setFin(false)}>
-          <p className="aide">Les ennemis quittent l'écran Combat. Ils restent dans la note de session, avec ce que tu as noté sur eux.</p>
-          <button className="bouton principal large" onClick={() => (dispatch({ type: 'finCombat' }), setFin(false))}>
-            Terminer le combat
-          </button>
         </Feuille>
       )}
     </section>
@@ -459,7 +457,7 @@ export function Combat({ p, dispatch }: Props) {
                 setOption(null)
               }}
             >
-              {option.cout ? `Utiliser · −${option.cout.nombre} ${option.cout.ressource.startsWith('sort-') ? `emplacement niv. ${option.cout.ressource.slice(5)}` : (ressources(p).find((r) => r.id === option.cout!.ressource)?.nom ?? option.cout.ressource)}` : 'Utiliser'}
+              {option.cout ? `Utiliser · ${libelleCout(p, option.cout)}` : 'Utiliser'}
             </button>
           )}
           {option.sousChoix?.length ? (
