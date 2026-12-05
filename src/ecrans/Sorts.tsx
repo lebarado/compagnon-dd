@@ -19,9 +19,10 @@ import type { Sort } from '../regles/types'
 import type { Action, Personnage } from '../etat/personnage'
 import type { Place } from '../etat/combat'
 import { Feuille } from '../composants/Feuille'
+import { aLeStyle, ChoixRangement, etiquetteDegats, etiquetteStyles, grouperSorts, IconeStyle, LigneSort, niveauCourt, packAvecStyles, PucesStyle, type Rangement } from '../composants/StylesSorts'
 
 export function ligneSort(s: Sort): string {
-  return `${s.niveau === 0 ? 'Sort mineur' : `Niveau ${s.niveau}`} · ${s.ecole}${s.rituel ? ' · rituel' : ''}${s.concentration ? ' · concentration' : ''}`
+  return `${s.niveau === 0 ? 'Sort mineur' : `Niveau ${s.niveau}`} · ${etiquetteStyles(s)}${s.ecole}${s.rituel ? ' · rituel' : ''}${s.concentration ? ' · concentration' : ''}`
 }
 
 /** Fiche d'un sort ; « Lancer » dépense un emplacement (et la case du tour en combat). */
@@ -84,15 +85,16 @@ export function FeuilleSort({ p, sort, place, dispatch, onFermer }: { p: Personn
 function FeuillePreparer({ p, dispatch, onFermer }: { p: Personnage; dispatch: Dispatch<Action>; onFermer: () => void }) {
   const inc = incantationDe(p)!
   const [recherche, setRecherche] = useState('')
+  const [style, setStyle] = useState<string | null>(null)
   const [mineurs, setMineurs] = useState(p.sorts.mineurs)
   const [prepares, setPrepares] = useState(p.sorts.prepares)
   const maxMineurs = nombreSortsMineurs(p)
   const maxPrepares = nombreSortsPrepares(p)
   const niveauMax = niveauSortMax(p)
   const accordes = new Set(sortsAccordes(p))
-  const liste = Object.values(regles.sorts)
-    .filter((s) => s.classes.includes(inc.liste) && s.niveau <= niveauMax && (s.niveau > 0 || maxMineurs > 0) && !accordes.has(s.id))
-    .filter((s) => correspond(s.nom, recherche))
+  const accessibles = Object.values(regles.sorts).filter((s) => s.classes.includes(inc.liste) && s.niveau <= niveauMax && (s.niveau > 0 || maxMineurs > 0) && !accordes.has(s.id))
+  const liste = accessibles
+    .filter((s) => correspond(s.nom, recherche) && aLeStyle(s, style))
     .sort((a, b) => a.niveau - b.niveau || a.nom.localeCompare(b.nom))
   const basculer = (s: Sort) => {
     if (s.niveau === 0) setMineurs(mineurs.includes(s.id) ? mineurs.filter((x) => x !== s.id) : mineurs.length < maxMineurs ? [...mineurs, s.id] : mineurs)
@@ -104,16 +106,21 @@ function FeuillePreparer({ p, dispatch, onFermer }: { p: Personnage; dispatch: D
         Sorts mineurs {mineurs.length}/{maxMineurs} · préparés {prepares.length}/{maxPrepares} · jusqu'au niveau {niveauMax} (p. {inc.page})
       </p>
       <input className="champ" placeholder="Rechercher" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+      <PucesStyle sorts={accessibles} valeur={style} onChange={setStyle} />
       <ul className="liste-choix">
         {liste.map((s) => {
           const choisi = (s.niveau === 0 ? mineurs : prepares).includes(s.id)
           return (
             <li key={s.id} className={choisi ? 'choisi' : ''}>
-              <button className="choix-principal" aria-pressed={choisi} onClick={() => basculer(s)}>
-                <strong>{s.nom}</strong>
-                <small>
-                  {ligneSort(s)} · {s.resume}
-                </small>
+              <button className="choix-principal choix-sort" aria-pressed={choisi} onClick={() => basculer(s)}>
+                <IconeStyle s={s} taille={22} />
+                <span>
+                  <strong>{s.nom}</strong>
+                  {etiquetteDegats(s) && <small className="degats-sort">{etiquetteDegats(s)}</small>}
+                  <small>
+                    {ligneSort(s)} · {s.resume}
+                  </small>
+                </span>
               </button>
             </li>
           )
@@ -136,11 +143,18 @@ function FeuillePreparer({ p, dispatch, onFermer }: { p: Personnage; dispatch: D
 export function Sorts({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Action> }) {
   const [ouvert, setOuvert] = useState<Sort | null>(null)
   const [preparer, setPreparer] = useState(false)
+  const [choixRangement, setRangement] = useState<Rangement>(() => {
+    const r = localStorage.getItem('rangement-sorts')
+    return r === 'style' || r === 'element' || r === 'puissance' ? r : 'niveau'
+  })
+  const ranger = (r: Rangement) => {
+    setRangement(r)
+    localStorage.setItem('rangement-sorts', r)
+  }
   const inc = incantationDe(p)
   const sorts = sortsDisponibles(p)
+  const rangement: Rangement = packAvecStyles(sorts) ? choixRangement : 'niveau'
   const accordes = new Set([...sortsAccordes(p), ...sortsChoisis(p)])
-  const parNiveau = new Map<number, Sort[]>()
-  for (const s of sorts) parNiveau.set(s.niveau, [...(parNiveau.get(s.niveau) ?? []), s])
 
   return (
     <main className="ecran">
@@ -190,28 +204,22 @@ export function Sorts({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Actio
 
       {sorts.length === 0 && <p className="aide centre">{inc ? 'Aucun sort préparé. Touche « Préparer ».' : "Ce personnage ne lance pas de sorts pour l'instant."}</p>}
 
-      {[...parNiveau.entries()].map(([niveau, liste]) => (
-        <section className="case" key={niveau}>
+      {sorts.length > 0 && <ChoixRangement sorts={sorts} valeur={rangement} onChange={ranger} />}
+
+      {grouperSorts(sorts, rangement).map((g) => (
+        <section className="case" key={g.cle}>
           <header className="case-tete">
-            <h2>{niveau === 0 ? 'Sorts mineurs' : `Niveau ${niveau}`}</h2>
+            <h2>{g.titre}</h2>
           </header>
           <ul className="liste regles">
-            {liste.map((s) => (
-              <li key={s.id}>
-                <button className="ligne-regle" onClick={() => setOuvert(s)}>
-                  <span>
-                    <strong>
-                      {s.nom}
-                      {accordes.has(s.id) && <small className="dispo"> toujours préparé</small>}
-                    </strong>
-                    <small>
-                      {NOMS_TEMPS[tempsSort(s)]} · {s.portee}
-                      {s.concentration ? ' · C' : ''} · {s.resume}
-                    </small>
-                  </span>
-                  <span className="page">p. {s.page}</span>
-                </button>
-              </li>
+            {g.sorts.map((s) => (
+              <LigneSort
+                key={s.id}
+                s={s}
+                apresNom={accordes.has(s.id) && <small className="dispo"> toujours préparé</small>}
+                infos={`${rangement !== 'niveau' ? `${niveauCourt(s)} · ` : ''}${NOMS_TEMPS[tempsSort(s)]} · ${s.portee}${s.concentration ? ' · C' : ''}`}
+                onClick={() => setOuvert(s)}
+              />
             ))}
           </ul>
         </section>

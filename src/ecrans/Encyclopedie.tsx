@@ -5,6 +5,7 @@ import type { Aptitude, Sort } from '../regles/types'
 import { FeuilleRegle, LigneRegle, type Affichable } from '../composants/Feuille'
 import { aIcone, Embleme, Icone, type NomIcone } from '../composants/Icone'
 import { FeuilleSort, ligneSort } from './Sorts'
+import { aLeStyle, ChoixRangement, grouperSorts, LigneSort, niveauCourt, PucesStyle, type Rangement } from '../composants/StylesSorts'
 import type { Personnage } from '../etat/personnage'
 
 /**
@@ -113,6 +114,8 @@ export function Encyclopedie({ p }: { p: Personnage | null }) {
   const [sortOuvert, setSortOuvert] = useState<Sort | null>(null)
   const [niveauSort, setNiveauSort] = useState<number | null>(null)
   const [classeSort, setClasseSort] = useState<string | null>(p?.classe ?? null)
+  const [styleSort, setStyleSort] = useState<string | null>(null)
+  const [rangement, setRangement] = useState<Rangement>('niveau')
 
   const page = pile[pile.length - 1]
   const aller = (x: Page) => (setPile([...pile, x]), setRecherche(''), window.scrollTo(0, 0))
@@ -194,10 +197,8 @@ export function Encyclopedie({ p }: { p: Personnage | null }) {
         break
       case 'sorts': {
         const listes = [...new Set(Object.values(r.sorts).flatMap((s) => s.classes))].sort()
-        const sorts = Object.values(r.sorts)
-          .filter((s) => (niveauSort === null || s.niveau === niveauSort) && (!classeSort || s.classes.includes(classeSort)))
-          .sort((a, b) => a.niveau - b.niveau || a.nom.localeCompare(b.nom))
-        const niveaux = [...new Set(sorts.map((s) => s.niveau))]
+        const base = Object.values(r.sorts).filter((s) => (niveauSort === null || s.niveau === niveauSort) && (!classeSort || s.classes.includes(classeSort)))
+        const sorts = base.filter((s) => aLeStyle(s, styleSort))
         corps = (
           <>
             <div className="puces defilantes">
@@ -217,19 +218,18 @@ export function Encyclopedie({ p }: { p: Personnage | null }) {
                 </button>
               ))}
             </div>
-            {niveaux.map((n) => (
-              <Section key={n} titre={`${n === 0 ? 'Sorts mineurs' : `Niveau ${n}`} · ${sorts.filter((s) => s.niveau === n).length}`}>
-                {sorts
-                  .filter((s) => s.niveau === n)
-                  .map((s) => (
-                    <LigneRegle
-                      key={s.id}
-                      titre={s.nom}
-                      sous={`${s.ecole}${s.concentration ? ' · Concentration' : ''}${s.rituel ? ' · rituel' : ''} · ${s.resume}`}
-                      page={s.page}
-                      onClick={() => setSortOuvert(s)}
-                    />
-                  ))}
+            <PucesStyle sorts={base} valeur={styleSort} onChange={setStyleSort} />
+            <ChoixRangement sorts={base} valeur={rangement} onChange={setRangement} />
+            {grouperSorts(sorts, rangement).map((g) => (
+              <Section key={`${g.cle}`} titre={`${g.titre} · ${g.sorts.length}${g.aide ? ` (${g.aide})` : ''}`}>
+                {g.sorts.map((s) => (
+                  <LigneSort
+                    key={s.id}
+                    s={s}
+                    infos={`${rangement !== 'niveau' ? `${niveauCourt(s)} · ` : ''}${s.ecole}${s.concentration ? ' · C' : ''}${s.rituel ? ' · rituel' : ''}`}
+                    onClick={() => setSortOuvert(s)}
+                  />
+                ))}
               </Section>
             ))}
             {sorts.length === 0 && <p className="aide centre">Aucun sort pour ce filtre.</p>}

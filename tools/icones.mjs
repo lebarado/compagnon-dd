@@ -20,6 +20,10 @@ const ICONES = {
   magicien: 'wizard-staff', moine: 'fist', occultiste: 'warlock-eye', paladin: 'templar-shield', rodeur: 'pocket-bow', roublard: 'plain-dagger',
   // Espèces
   aasimar: 'angel-wings', drakeide: 'dragon-head', elfe: 'elf-ear', gnome: 'pointy-hat', goliath: 'giant', halfelin: 'hobbit-door',
+  // Styles de sorts
+  'st-degats': 'explosion-rays', 'st-controle': 'manacles', 'st-protection': 'magic-shield', 'st-soins': 'health-increase',
+  'st-renfort': 'muscle-up', 'st-deplacement': 'teleport', 'st-savoir': 'third-eye', 'st-ruse': 'domino-mask', 'st-creatures': 'wolf-howl',
+  'st-pratique': 'magic-palm',
   humain: 'person', nain: 'dwarf-face', orc: 'orc-head', tieffelin: 'devil-mask',
 }
 

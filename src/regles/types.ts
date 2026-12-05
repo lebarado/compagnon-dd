@@ -272,6 +272,10 @@ export interface Sort {
   detail?: string[]
   niveauSup?: string
   aVerifier?: string
+  /** Styles de jeu (classement de l'app), le principal d'abord : voir STYLES_SORT. */
+  styles?: string[]
+  /** Dégâts au niveau de base (classement de l'app) : moyenne, types, zone ou cible unique. */
+  degats?: { moyenne?: number; types: string[]; zone: boolean }
 }
 
 export interface EntreeGlossaire extends Regle {

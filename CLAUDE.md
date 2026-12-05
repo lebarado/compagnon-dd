@@ -24,6 +24,7 @@ PWA de fiche de personnage et de carnet de campagne pour Donjons & Dragons (règ
 - `moine.json` vient d'une conversion ; ses sous-classes autres que la Paume sont ajoutées par `moine_sous_classes.py`.
 - Tables d'emplacements (`manuel/emplacements.json`) écrites par Barde (complet), Guerrier (tiers), Paladin (demi), Occultiste (pacte).
 - Sorts : `tools/extraire_sorts.py` découpe l'OCR en `reference/sorts-brut.json` ; les résumés sont rédigés dans `manuel/sources/sorts_*.py`. Identifiant de sort = `slug` du nom (minuscules, sans accents, œ→oe, autres caractères → `-`), identique dans `src/regles/noms.ts` et `commun.py`.
+- Classement des sorts (de l'app, pas du manuel) : `manuel/sources/sorts_styles.py` (1 ou 2 styles par sort, ids dans `STYLES_SORT` de `noms.ts`) et `sorts_degats.py` (moyenne au niveau de base, types, zone ; `CORRECTIONS` pour les cas mal lus). Écrans Sorts et Règles : rangement par niveau, style, élément ou puissance (`src/composants/StylesSorts.tsx`).
 - Formules (`src/regles/formule.ts`) : `niveau`, `bm`, `mod.X`, `carac.X`, `table.COL`, `dd`, `dd.sort`, `attaque.sort`, `de.mainsNues`, `max`, `min`, division entière. Modèles de texte : `{expr}` et `{+expr}` (signé).
 - `optionsCombat[].emplacement` : `action`, `bonus`, `reaction`, `touche`, `debut-de-tour`, `fin-de-tour`, `initiative`, `declencheur`.
 - Vocabulaire de l'édition française : Pointe (Dash), Soutien (Help), Furtivité (Hide), Intention (Ready), Agrippé (Grappled), Neutralisé (Incapacitated), Credo (Focus), Conduit divin, Second souffle, Fougue.

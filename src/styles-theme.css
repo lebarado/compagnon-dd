@@ -1578,3 +1578,77 @@ button.tuile {
   font-size: 1.6rem;
   text-align: center;
 }
+
+/* Sorts lisibles d'un coup d'œil : icône du style, styles, dégâts */
+.ligne-sort {
+  align-items: flex-start;
+}
+.icone-style {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-top: 2px;
+  border: 1px solid var(--trait);
+  border-radius: 50%;
+  background: var(--surface-haute);
+  color: var(--bronze);
+}
+.icone-style.st-degats {
+  color: var(--accent);
+}
+.icone-style.st-soins {
+  color: var(--dispo);
+}
+.ligne-sort > span:nth-child(2) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.ligne-sort .styles-sort,
+.choix-sort .styles-sort {
+  color: var(--bronze);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ligne-sort .degats-sort,
+.choix-sort .degats-sort {
+  color: var(--accent);
+  font-weight: 600;
+}
+.choix-sort {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 10px;
+}
+.choix-sort > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.choix-sort .icone-style {
+  width: 32px;
+  height: 32px;
+}
+.choix-rangement {
+  align-items: center;
+}
+.choix-rangement .etiquette {
+  flex: none;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--discret);
+}
+.puce-style {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}

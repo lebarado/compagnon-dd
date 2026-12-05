@@ -216,6 +216,12 @@
   flex: none;
 }
 
+/* Dans une feuille (colonne flexible), les puces gardent leur hauteur. */
+.feuille > .puces {
+  flex-shrink: 0;
+  margin-top: 8px;
+}
+
 /* Fiche */
 .titre-perso {
   background: none;

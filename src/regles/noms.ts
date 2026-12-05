@@ -30,3 +30,20 @@ export function correspond(texte: string, recherche: string): boolean {
 }
 
 export const NOMS_TEMPS: Record<string, string> = { action: 'Action', bonus: 'Action Bonus', reaction: 'Réaction', long: 'Plus long' }
+
+/** Styles de jeu des sorts, dans l'ordre d'affichage. */
+export const STYLES_SORT: { id: string; nom: string; aide: string }[] = [
+  { id: 'degats', nom: 'Dégâts', aide: 'Blesser une ou plusieurs cibles' },
+  { id: 'controle', nom: 'Contrôle', aide: 'Entraver, renverser, neutraliser, gêner' },
+  { id: 'protection', nom: 'Protection', aide: 'CA, pv temporaires, résistances' },
+  { id: 'soins', nom: 'Soins', aide: 'Rendre des pv, guérir, ramener à la vie' },
+  { id: 'renfort', nom: 'Renfort', aide: 'Rendre un allié meilleur' },
+  { id: 'deplacement', nom: 'Déplacement', aide: 'Téléporter, voler, aller plus vite' },
+  { id: 'savoir', nom: 'Détection', aide: 'Percevoir, communiquer, apprendre' },
+  { id: 'ruse', nom: 'Ruse', aide: 'Illusions, déguisements, charmes, discrétion' },
+  { id: 'creatures', nom: 'Créatures', aide: 'Convoquer ou animer des alliés' },
+  { id: 'pratique', nom: 'Pratique', aide: 'Petits effets utiles hors combat' },
+]
+export const nomStyle = (id: string) => STYLES_SORT.find((s) => s.id === id)?.nom ?? id
+/** Style principal d'un sort (le premier), « pratique » s'il n'en a pas. */
+export const stylePrincipal = (s: { styles?: string[] }) => s.styles?.[0] ?? 'pratique'

@@ -62,6 +62,8 @@ def assembler() -> dict:
 
 erreurs: list[str] = []
 FORMULE_IDENT = re.compile(r"[a-zA-Z][\w.-]*")
+# Mêmes identifiants que STYLES_SORT dans src/regles/noms.ts.
+STYLES_SORTS = {"degats", "controle", "protection", "soins", "renfort", "deplacement", "savoir", "ruse", "creatures", "pratique"}
 IDENTS_CONNUS = {"niveau", "bm", "dd", "dd.sort", "attaque.sort", "mainsNues", "degats.mainsNues", "toucher.mainsNues", "de.mainsNues", "max", "min"}
 
 
@@ -196,6 +198,12 @@ def verifier_pack(pack):
             verifier(bool(s.get(champ)), f"sort {id_s} : {champ} manquant")
         for c in s["classes"]:
             verifier(c in pack["classes"], f"sort {id_s} : classe inconnue « {c} »")
+        for st in s.get("styles", []):
+            verifier(st in STYLES_SORTS, f"sort {id_s} : style inconnu « {st} »")
+        if "degats" in s:
+            d = s["degats"]
+            verifier(isinstance(d.get("zone"), bool) and isinstance(d.get("types"), list), f"sort {id_s} : dégâts mal formés")
+            verifier(d.get("moyenne") is None or d["moyenne"] > 0, f"sort {id_s} : moyenne de dégâts invalide")
     # Toute liste de sorts de classe référencée doit exister dans au moins un sort.
     if pack["sorts"]:
         listes = {c for s in pack["sorts"].values() for c in s["classes"]}
