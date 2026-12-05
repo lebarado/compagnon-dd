@@ -9,17 +9,17 @@
 :root[data-style='epure'] {
   color-scheme: dark;
   --fond: #0a0a0a;
-  --surface: #131313;
-  --surface-haute: #1c1c1c;
+  --surface: #171717;
+  --surface-haute: #232323;
   --champ: #0f0f0f;
   --voile: rgba(0, 0, 0, 0.72);
-  --bord: rgba(255, 255, 255, 0.08);
-  --bord-fort: rgba(255, 255, 255, 0.16);
+  --bord: rgba(255, 255, 255, 0.13);
+  --bord-fort: rgba(255, 255, 255, 0.24);
   --trait: rgba(255, 255, 255, 0.06);
   --texte: #ededed;
-  --corps: #b4b4b4;
-  --discret: #8a8a8a;
-  --bronze: #8a8a8a;
+  --corps: #cfcfcf;
+  --discret: #a3a3a3;
+  --bronze: #a3a3a3;
   --accent: #ff6a2b;
   --sur-accent: #0a0a0a;
   --accent-doux: rgba(255, 106, 43, 0.12);
@@ -39,25 +39,39 @@
   --chiffres: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   --mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   /* Espacements : le double du Carnet. */
-  --marge-carte: 20px;
-  --ecart: 16px;
+  --marge-carte: 16px;
+  --ecart: 12px;
   --transition: 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* Couleurs par sens : chaque chiffre clé et chaque caractéristique a la sienne. */
+  --c-pv: #ff4d6d;
+  --c-ca: #4da3ff;
+  --c-init: #ffc53d;
+  --c-vit: #2dd4bf;
+  --c-taille: #ff9f43;
+  --c-perc: #b98cff;
+  --c-for: #ff6b4a;
+  --c-dex: #3ddc84;
+  --c-con: #ffb020;
+  --c-int: #4da3ff;
+  --c-sag: #2dd4bf;
+  --c-cha: #ff5fa2;
+  --teinte: 12%;
 }
 
 :root[data-style='epure'][data-theme='clair'] {
   color-scheme: light;
-  --fond: #fafafa;
+  --fond: #eeeeee;
   --surface: #ffffff;
-  --surface-haute: #f4f4f4;
+  --surface-haute: #f1f1f1;
   --champ: #ffffff;
   --voile: rgba(10, 10, 10, 0.36);
-  --bord: rgba(0, 0, 0, 0.08);
-  --bord-fort: rgba(0, 0, 0, 0.18);
+  --bord: rgba(0, 0, 0, 0.13);
+  --bord-fort: rgba(0, 0, 0, 0.26);
   --trait: rgba(0, 0, 0, 0.06);
   --texte: #171717;
-  --corps: #4a4a4a;
-  --discret: #6b6b6b;
-  --bronze: #6b6b6b;
+  --corps: #2e2e2e;
+  --discret: #575757;
+  --bronze: #575757;
   --accent: #c2410c;
   --sur-accent: #ffffff;
   --accent-doux: rgba(194, 65, 12, 0.08);
@@ -69,6 +83,19 @@
   --alerte-doux: rgba(190, 18, 60, 0.08);
   --jauge-moyenne: #b45309;
   --ombre-haute: 0 24px 48px rgba(0, 0, 0, 0.14);
+  --c-pv: #c8163f;
+  --c-ca: #1a62bf;
+  --c-init: #8a5600;
+  --c-vit: #0c6c61;
+  --c-taille: #a6480a;
+  --c-perc: #7c4ddb;
+  --c-for: #b5361a;
+  --c-dex: #13723a;
+  --c-con: #8f4f00;
+  --c-int: #1a62bf;
+  --c-sag: #0f7a70;
+  --c-cha: #c0266d;
+  --teinte: 9%;
 }
 
 /* ---------- Typographie ---------- */
@@ -138,7 +165,7 @@
 }
 
 /* ---------- Structure et espacement ---------- */
-[data-style='epure'] .ecran { gap: var(--ecart); padding-left: 18px; padding-right: 18px; }
+[data-style='epure'] .ecran { gap: var(--ecart); padding-left: 14px; padding-right: 14px; }
 
 [data-style='epure'] .tuile,
 [data-style='epure'] .case,
@@ -160,9 +187,9 @@
 [data-style='epure'] .cartouche,
 [data-style='epure'] .bloc,
 [data-style='epure'] .pv { padding: var(--marge-carte); }
-[data-style='epure'] .bloc-carac { padding: 16px 16px 10px; }
-[data-style='epure'] .depliant summary { padding-top: 18px; padding-bottom: 18px; padding-left: var(--marge-carte); }
-[data-style='epure'] .tuiles { gap: 12px; }
+[data-style='epure'] .bloc-carac { padding: 12px 12px 6px; }
+[data-style='epure'] .depliant summary { padding-top: 14px; padding-bottom: 14px; padding-left: var(--marge-carte); }
+[data-style='epure'] .tuiles { gap: 10px; }
 
 /* Cartouche : nom fort, champs en badges discrets. */
 [data-style='epure'] .cartouche-champs div {
@@ -187,15 +214,15 @@
 /* ---------- Bento ---------- */
 /* Perso et Combat : CA étroite, ressource principale large. */
 [data-style='epure'] .tuiles { grid-template-columns: 0.8fr 1.2fr; }
-[data-style='epure'] .tuiles .tuile { min-height: 132px; align-items: flex-start; padding: 16px 18px; }
+[data-style='epure'] .tuiles .tuile { min-height: 0; align-items: flex-start; justify-content: flex-start; padding: 14px 16px; }
 [data-style='epure'] .tuiles .tuile .etiquette { text-align: left; }
 [data-style='epure'] .tuile-ca .chiffre { font-size: 3.2rem; }
 [data-style='epure'] .tuiles.compactes .tuile { min-height: 0; padding: 12px 14px; }
 
-/* Bande Initiative / Vitesse / Taille / Perception : cellules séparées, une large. */
+/* Bande Initiative / Vitesse / Taille / Perception : quatre cellules colorées, en 2 × 2. */
 [data-style='epure'] .bandeau.quatre {
   display: grid;
-  grid-template-columns: 1.3fr 1fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
   padding: 0;
   background: transparent;
@@ -208,15 +235,18 @@
   border-radius: var(--rayon-petit);
   background: var(--surface);
 }
-[data-style='epure'] .bandeau.quatre > button:first-child { grid-row: span 2; justify-content: space-between; }
-[data-style='epure'] .bandeau.quatre > button:first-child strong { font-size: 2rem; }
-[data-style='epure'] .bandeau.quatre > button:nth-child(4) { grid-column: span 2; }
+[data-style='epure'] .bandeau.quatre > button {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 52px;
+}
 
 /* Règles : sommaire en mosaïque. */
 [data-style='epure'] .rubriques { gap: 10px; grid-auto-flow: dense; }
-[data-style='epure'] .rubrique { padding: 18px; min-height: 128px; }
-[data-style='epure'] .rubrique:nth-child(6n + 1) { grid-column: span 2; min-height: 112px; }
-[data-style='epure'] .rubrique:nth-child(6n + 4) { grid-row: span 2; }
+[data-style='epure'] .rubrique { padding: 14px; min-height: 104px; }
+[data-style='epure'] .rubrique:nth-child(5n + 1) { grid-column: span 2; min-height: 0; }
 [data-style='epure'] .rubrique .icone { color: var(--accent); }
 
 /* ---------- Composants ---------- */
@@ -328,9 +358,7 @@
 
 /* ---------- Tablette : plus d'air, mosaïque sur quatre colonnes ---------- */
 @media (min-width: 760px) {
-  :root[data-style='epure'] { --marge-carte: 24px; --ecart: 20px; }
-  [data-style='epure'] .rubrique:nth-child(6n + 1) { grid-column: span 2; }
-  [data-style='epure'] .rubrique:nth-child(6n + 4) { grid-row: span 2; }
+  :root[data-style='epure'] { --marge-carte: 20px; --ecart: 16px; }
 }
 
 /* La chasse fixe est plus large : le maximum de PV reste sur une ligne. */
@@ -341,3 +369,78 @@
 [data-style='epure'] .filigrane { opacity: 0.05; }
 [data-style='epure'] .score-ancien { padding: 10px 8px 8px; }
 [data-style='epure'] .score-ancien .titre-carac { font-size: 0.66rem; font-weight: 700; letter-spacing: -0.02em; }
+
+
+/* ---------- Couleurs ---------- */
+/* PV : cœur vif, jauge épaisse en dégradé selon l'état. */
+[data-style='epure'] .pv-icone { color: var(--c-pv); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--c-pv) 45%, transparent)); }
+[data-style='epure'] .pv-icone.zero { color: var(--epuise); filter: none; }
+[data-style='epure'] .pv {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c-pv) var(--teinte), var(--surface)), var(--surface) 60%);
+  border-color: color-mix(in srgb, var(--c-pv) 30%, var(--bord));
+}
+[data-style='epure'] .pv-jauge { height: 12px; max-width: 220px; background: color-mix(in srgb, var(--texte) 10%, transparent); }
+[data-style='epure'] .pv-jauge span { background: linear-gradient(90deg, #22c55e, #a3e635); }
+[data-style='epure'] .pv-jauge span.blesse { background: linear-gradient(90deg, #f59e0b, #facc15); }
+[data-style='epure'] .pv-jauge span.critique { background: linear-gradient(90deg, #e11d48, #fb7185); }
+[data-style='epure'] .bouton.rond.degats:not(:disabled) {
+  background: color-mix(in srgb, var(--c-pv) 16%, var(--surface));
+  border-color: color-mix(in srgb, var(--c-pv) 45%, transparent);
+  color: var(--c-pv);
+}
+[data-style='epure'] .bouton.rond.soins:not(:disabled) {
+  background: color-mix(in srgb, var(--dispo) 16%, var(--surface));
+  border-color: color-mix(in srgb, var(--dispo) 45%, transparent);
+  color: var(--dispo);
+}
+
+/* Tuiles teintées : la couleur de la donnée en fond léger, la bordure et le chiffre. */
+[data-style='epure'] .tuile-ca,
+[data-style='epure'] .tuiles .tuile:not(.tuile-ca),
+[data-style='epure'] .bandeau.quatre > button {
+  --c: var(--dispo);
+  background: color-mix(in srgb, var(--c) var(--teinte), var(--surface));
+  border-color: color-mix(in srgb, var(--c) 32%, var(--bord));
+}
+[data-style='epure'] .tuile-ca { --c: var(--c-ca); }
+[data-style='epure'] .tuile-ca .chiffre { color: var(--c-ca); }
+[data-style='epure'] .tuiles .tuile .filigrane { color: var(--c); opacity: 0.12; }
+[data-style='epure'] .bandeau.quatre > button:nth-child(1) { --c: var(--c-init); }
+[data-style='epure'] .bandeau.quatre > button:nth-child(2) { --c: var(--c-vit); }
+[data-style='epure'] .bandeau.quatre > button:nth-child(3) { --c: var(--c-taille); }
+[data-style='epure'] .bandeau.quatre > button:nth-child(4) { --c: var(--c-perc); }
+[data-style='epure'] .bandeau.quatre > button strong { color: var(--c); }
+
+/* Caractéristiques : une couleur chacune (bande en tête, modificateur, maîtrises). */
+[data-style='epure'] [data-carac='for'] { --c: var(--c-for); }
+[data-style='epure'] [data-carac='dex'] { --c: var(--c-dex); }
+[data-style='epure'] [data-carac='con'] { --c: var(--c-con); }
+[data-style='epure'] [data-carac='int'] { --c: var(--c-int); }
+[data-style='epure'] [data-carac='sag'] { --c: var(--c-sag); }
+[data-style='epure'] [data-carac='cha'] { --c: var(--c-cha); }
+[data-style='epure'] .bloc-carac[data-carac] {
+  border-top: 3px solid var(--c);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) var(--teinte), var(--surface)), var(--surface) 70px);
+}
+[data-style='epure'] .bloc-carac[data-carac] .titre-carac { color: var(--c); }
+[data-style='epure'] .bloc-carac[data-carac] .medaillon {
+  background: color-mix(in srgb, var(--c) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--c) 40%, transparent);
+}
+[data-style='epure'] .bloc-carac[data-carac] .medaillon strong,
+[data-style='epure'] .score-ancien[data-carac] strong { color: var(--c); }
+[data-style='epure'] .bloc-carac[data-carac] .maitrise .rond { background: var(--c); border-color: var(--c); }
+
+/* Règles : chaque rubrique sa couleur d'icône et une teinte légère. */
+[data-style='epure'] .rubrique:nth-child(6n + 1) { --c: var(--c-pv); }
+[data-style='epure'] .rubrique:nth-child(6n + 2) { --c: var(--c-ca); }
+[data-style='epure'] .rubrique:nth-child(6n + 3) { --c: var(--c-perc); }
+[data-style='epure'] .rubrique:nth-child(6n + 4) { --c: var(--c-dex); }
+[data-style='epure'] .rubrique:nth-child(6n + 5) { --c: var(--c-init); }
+[data-style='epure'] .rubrique:nth-child(6n + 6) { --c: var(--c-vit); }
+[data-style='epure'] .rubrique {
+  background: color-mix(in srgb, var(--c, var(--accent)) var(--teinte), var(--surface));
+  border-color: color-mix(in srgb, var(--c, var(--accent)) 28%, var(--bord));
+}
+[data-style='epure'] .rubrique .icone { color: var(--c, var(--accent)); }
+[data-style='epure'] .tuiles .tuile-ca { justify-content: center; }

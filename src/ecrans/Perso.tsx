@@ -442,7 +442,7 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
   const desRestants = p.niveau - p.desDeVieDepenses
 
   const blocCarac = (id: IdCarac) => (
-    <div key={id} className="bloc-carac">
+    <div key={id} className="bloc-carac" data-carac={id}>
       <span className="titre-carac">{nomCarac(id)}</span>
       <button className="medaillon" onClick={() => editerCarac(id)} aria-label={`${nomCarac(id)} : ${valeurCarac(p, id)}, modifier`}>
         <strong>{formatMod(mod(p, id))}</strong>
@@ -603,7 +603,7 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
         <section className="grille-ancienne" aria-label="Caractéristiques, jets de sauvegarde et compétences">
           <div className="colonne-scores">
             {CARACS.map((id) => (
-              <button key={id} className="bloc-carac score-ancien" onClick={() => editerCarac(id)} aria-label={`${nomCarac(id)} : ${valeurCarac(p, id)}, modifier`}>
+              <button key={id} className="bloc-carac score-ancien" data-carac={id} onClick={() => editerCarac(id)} aria-label={`${nomCarac(id)} : ${valeurCarac(p, id)}, modifier`}>
                 <span className="titre-carac">{nomCarac(id)}</span>
                 <strong>{formatMod(mod(p, id))}</strong>
                 <span className="valeur-ovale">{valeurCarac(p, id)}</span>
