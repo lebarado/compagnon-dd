@@ -1898,3 +1898,105 @@ textarea.champ {
   font-size: 0.92rem;
   line-height: 1.4;
 }
+
+/* ---------- Ancienne feuille (paramètre d'affichage) ---------- */
+.grille-ancienne {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.colonne-scores,
+.colonne-listes {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.score-ancien {
+  align-items: center;
+  gap: 2px;
+  padding: 10px 4px 0;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 10px 10px 14px 14px;
+}
+.score-ancien .titre-carac {
+  font-size: 0.62rem;
+  letter-spacing: 0.05em;
+}
+.score-ancien strong {
+  font-family: var(--titre);
+  font-size: 1.7rem;
+  line-height: 1.2;
+}
+.score-ancien .valeur-ovale {
+  min-width: 52px;
+  margin-bottom: -10px;
+  padding: 2px 8px;
+  border: 1.5px solid var(--bord);
+  border-radius: 50%;
+  background: var(--surface);
+  font-family: var(--titre);
+  font-size: 0.95rem;
+  text-align: center;
+  position: relative;
+  z-index: 2;
+}
+.colonne-scores {
+  gap: 18px;
+  padding-bottom: 10px;
+}
+.ligne-ancienne {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 10px;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.ligne-ancienne .titre-carac {
+  text-align: left;
+  font-size: 0.66rem;
+}
+.case-ancienne {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid var(--bord);
+  border-radius: 4px;
+  font-family: var(--titre);
+  font-size: 1.05rem;
+  color: var(--accent);
+}
+.case-ancienne.ronde {
+  width: 42px;
+  border-radius: 50%;
+  color: var(--texte);
+}
+.liste-ancienne {
+  padding: 8px 8px 6px;
+}
+.liste-ancienne .lignes-carac small {
+  font-size: 0.68rem;
+  font-weight: 400;
+  color: var(--discret);
+}
+.titre-bas {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--trait);
+}
+.liste-ancienne .maitrise .rond {
+  background: var(--texte);
+  border-color: var(--texte);
+}
+.liste-ancienne .expertise .rond {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent);
+}

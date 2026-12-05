@@ -31,7 +31,8 @@ import {
   visionNoir,
   vitesse,
 } from '../regles/calculs'
-import { metres, nomCarac } from '../regles/noms'
+import { abrevCarac, metres, nomCarac } from '../regles/noms'
+import { useParametres } from '../etat/parametres'
 import type { Action, AptitudeLibre, AttaqueLibre, Fiche, Personnage } from '../etat/personnage'
 import { NIVEAU_MAX, nouvelId } from '../etat/personnage'
 import { ChoixDe, Feuille, FeuilleRegle, LigneRegle, type Affichable } from '../composants/Feuille'
@@ -46,6 +47,8 @@ import { Armes } from './Combat'
 import { nouveautesNiveau, type Nouveaute } from '../regles/niveau'
 import { Bulle, CarteNouveaute, FeuilleNouveautes, nouveautesDe } from '../composants/Nouveautes'
 import type { IdCarac } from '../regles/types'
+
+const CARACS: IdCarac[] = ['for', 'dex', 'con', 'int', 'sag', 'cha']
 
 interface Props {
   p: Personnage
@@ -416,6 +419,7 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
   const exp = expertises(p)
   const attente = choixEnAttente(p)
   const nv = nouveautesDe(p, dispatch)
+  const ancienne = useParametres().fiche === '2014'
   const sourcesParId = new Map(sources(p).map((s) => [s.regle.id + '|' + s.regle.nom, s]))
   const traits = traitsEtAptitudes(p)
   const groupes: { groupe: AptitudeLibre['groupe']; liste: typeof traits }[] = [
@@ -580,22 +584,79 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
         </button>
       </section>
 
-      <section className="grille-caracs" aria-label="Caractéristiques, jets de sauvegarde et compétences">
-        <div className="colonne-caracs">
-          <button className={`bloc-carac bloc-maitrise avec-bulle ${fx('bm')}`} onClick={() => (nv.vu('bm'), editerNombre('Bonus de maîtrise', 'bm', bonusMaitrise(p.niveau), formatMod, 'Une valeur fixée ne suit plus le niveau.'))}>
-            <Bulle visible={nv.a('bm')} />
-            <span className="titre-carac">Bonus de maîtrise</span>
-            <strong className="maitrise-valeur">{formatMod(bmDe(p))}</strong>
-          </button>
-          {(['for', 'dex', 'con'] as IdCarac[]).map(blocCarac)}
-          <button className={`bloc-carac bloc-inspiration ${p.inspiration ? 'active' : ''}`} aria-pressed={p.inspiration} onClick={() => dispatch({ type: 'inspiration' })}>
-            <span className="titre-carac">Inspiration héroïque</span>
-            <Icone nom="inspiration" taille={34} />
-            <span className="note">{p.inspiration ? 'à dépenser' : 'touche si le MD t’en donne'}</span>
-          </button>
-        </div>
-        <div className="colonne-caracs">{(['int', 'sag', 'cha'] as IdCarac[]).map(blocCarac)}</div>
-      </section>
+      {ancienne ? (
+        <section className="grille-ancienne" aria-label="Caractéristiques, jets de sauvegarde et compétences">
+          <div className="colonne-scores">
+            {CARACS.map((id) => (
+              <button key={id} className="bloc-carac score-ancien" onClick={() => editerCarac(id)} aria-label={`${nomCarac(id)} : ${valeurCarac(p, id)}, modifier`}>
+                <span className="titre-carac">{nomCarac(id)}</span>
+                <strong>{formatMod(mod(p, id))}</strong>
+                <span className="valeur-ovale">{valeurCarac(p, id)}</span>
+              </button>
+            ))}
+          </div>
+          <div className="colonne-listes">
+            <button className={`bloc-carac ligne-ancienne ${p.inspiration ? 'active' : ''}`} aria-pressed={p.inspiration} onClick={() => dispatch({ type: 'inspiration' })}>
+              <span className="case-ancienne">{p.inspiration ? '✓' : ''}</span>
+              <span className="titre-carac">Inspiration</span>
+            </button>
+            <button className={`bloc-carac ligne-ancienne avec-bulle ${fx('bm')}`} onClick={() => (nv.vu('bm'), editerNombre('Bonus de maîtrise', 'bm', bonusMaitrise(p.niveau), formatMod, 'Une valeur fixée ne suit plus le niveau.'))}>
+              <Bulle visible={nv.a('bm')} />
+              <span className="case-ancienne ronde">{formatMod(bmDe(p))}</span>
+              <span className="titre-carac">Bonus de maîtrise</span>
+            </button>
+            <div className="bloc-carac liste-ancienne">
+              <ul className="lignes-carac">
+                {CARACS.map((id) => (
+                  <li key={id} className={maitriseSauvegarde(p, id) ? 'maitrise' : ''}>
+                    <button onClick={() => setJsEdite(id)}>
+                      <i className="rond" aria-hidden="true" />
+                      <b>{formatMod(sauvegarde(p, id))}</b>
+                      <span>{nomCarac(id)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <span className="titre-carac titre-bas">Jets de sauvegarde</span>
+            </div>
+            <div className="bloc-carac liste-ancienne">
+              <ul className="lignes-carac">
+                {[...regles.competences.liste]
+                  .sort((x, y) => x.nom.localeCompare(y.nom, 'fr'))
+                  .map((c) => (
+                    <li key={c.id} className={`${maitrisees.includes(c.id) ? 'maitrise' : ''} ${exp.includes(c.id) ? 'expertise' : ''}`}>
+                      <button onClick={() => setCompetenceEditee(c.id)}>
+                        <i className="rond" aria-hidden="true" />
+                        <b>{formatMod(competence(p, c.id))}</b>
+                        <span>
+                          {c.nom} <small>({abrevCarac(c.carac)})</small>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+              <span className="titre-carac titre-bas">Compétences</span>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="grille-caracs" aria-label="Caractéristiques, jets de sauvegarde et compétences">
+          <div className="colonne-caracs">
+            <button className={`bloc-carac bloc-maitrise avec-bulle ${fx('bm')}`} onClick={() => (nv.vu('bm'), editerNombre('Bonus de maîtrise', 'bm', bonusMaitrise(p.niveau), formatMod, 'Une valeur fixée ne suit plus le niveau.'))}>
+              <Bulle visible={nv.a('bm')} />
+              <span className="titre-carac">Bonus de maîtrise</span>
+              <strong className="maitrise-valeur">{formatMod(bmDe(p))}</strong>
+            </button>
+            {(['for', 'dex', 'con'] as IdCarac[]).map(blocCarac)}
+            <button className={`bloc-carac bloc-inspiration ${p.inspiration ? 'active' : ''}`} aria-pressed={p.inspiration} onClick={() => dispatch({ type: 'inspiration' })}>
+              <span className="titre-carac">Inspiration héroïque</span>
+              <Icone nom="inspiration" taille={34} />
+              <span className="note">{p.inspiration ? 'à dépenser' : 'touche si le MD t’en donne'}</span>
+            </button>
+          </div>
+          <div className="colonne-caracs">{(['int', 'sag', 'cha'] as IdCarac[]).map(blocCarac)}</div>
+        </section>
+      )}
 
       <details className="depliant" onToggle={(e) => e.currentTarget.open && nv.vu('mains-nues')}>
         <summary>

@@ -4,6 +4,7 @@ import { Embleme } from '../composants/Icone'
 import { exporter, importer } from '../etat/stockage'
 import type { Personnage } from '../etat/personnage'
 import { Feuille } from '../composants/Feuille'
+import { changerParametres, useParametres } from '../etat/parametres'
 
 interface Props {
   personnages: Personnage[]
@@ -21,6 +22,7 @@ export function Personnages({ personnages, actif, version, onChoisir, onNouveau,
   const fichier = useRef<HTMLInputElement>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [aSupprimer, setASupprimer] = useState<Personnage | null>(null)
+  const parametres = useParametres()
 
   const telecharger = () => {
     const url = URL.createObjectURL(exporter(personnages))
@@ -62,6 +64,25 @@ export function Personnages({ personnages, actif, version, onChoisir, onNouveau,
       <button className="bouton principal large" onClick={onNouveau}>
         Nouveau personnage
       </button>
+      <section className="bloc">
+        <span className="etiquette">Paramètres · affichage de la fiche</span>
+        <ul className="liste-choix">
+          {(
+            [
+              ['2024', 'Feuille 2024', 'Comme le manuel actuel : la sauvegarde et les compétences sous chaque caractéristique.'],
+              ['2014', 'Ancienne feuille', 'Caractéristiques en colonne, puis un bloc « Jets de sauvegarde » et un bloc « Compétences » par ordre alphabétique.'],
+            ] as const
+          ).map(([id, nom, aide]) => (
+            <li key={id} className={parametres.fiche === id ? 'choisi' : ''}>
+              <button className="choix-principal" aria-pressed={parametres.fiche === id} onClick={() => changerParametres({ fiche: id })}>
+                <strong>{nom}</strong>
+                <small>{aide}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="aide">Seule la disposition change : valeurs et calculs restent les mêmes. Réglage propre à cet appareil.</p>
+      </section>
       <section className="bloc">
         <span className="etiquette">Sauvegarde</span>
         <p className="aide">Les personnages restent sur cet appareil. Exporte un fichier pour les garder à l'abri ou les passer sur un autre appareil.</p>
