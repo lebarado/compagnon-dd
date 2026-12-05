@@ -28,6 +28,25 @@ body {
   overscroll-behavior-y: none;
 }
 
+/* Application, pas page web : un appui long ne sélectionne pas de texte (ni panneau de recherche du téléphone).
+   Restent sélectionnables les champs de saisie et le texte des règles, qu'on peut vouloir copier. */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+select,
+[contenteditable],
+.detail,
+.info-regle,
+.explication {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
 h1,
 h2,
 p,
