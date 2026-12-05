@@ -36,6 +36,8 @@ function ouvrirDansPile(entree: { fermer: () => void }) {
   }
   if (pile.length === 0 && !history.state?.feuille) history.pushState({ feuille: true }, '')
   pile.push(entree)
+  // La page derrière ne défile plus tant qu'un panneau est ouvert.
+  document.documentElement.classList.add('panneau-ouvert')
 }
 
 function retirerDePile(entree: { fermer: () => void }) {
@@ -43,6 +45,7 @@ function retirerDePile(entree: { fermer: () => void }) {
   if (i >= 0) pile.splice(i, 1)
   // Fermé par un bouton : on retire l'entrée d'historique, une fois sûr qu'aucun panneau n'a pris la suite.
   setTimeout(() => {
+    if (pile.length === 0) document.documentElement.classList.remove('panneau-ouvert')
     if (pile.length === 0 && history.state?.feuille) {
       retoursAIgnorer++
       history.back()
@@ -93,6 +96,7 @@ export function Feuille({ titre, onFermer, children }: { titre: string; onFermer
         aria-modal="true"
         aria-label={titre}
         onClick={(e) => e.stopPropagation()}
+        onKeyDown={validerParEntree}
         style={glisse ? { transform: `translateY(${glisse}px)` } : undefined}
       >
         <header className="feuille-tete" {...poignee}>
@@ -106,6 +110,21 @@ export function Feuille({ titre, onFermer, children }: { titre: string; onFermer
       </section>
     </div>
   )
+}
+
+/**
+ * Entrée (ou la flèche du clavier du téléphone) dans un champ d'une ligne valide le panneau :
+ * on appuie sur son unique bouton principal, s'il est actif. Les formulaires gèrent leur Entrée eux-mêmes.
+ */
+function validerParEntree(e: React.KeyboardEvent<HTMLElement>) {
+  const champ = e.target
+  if (e.key !== 'Enter' || e.defaultPrevented || !(champ instanceof HTMLInputElement) || champ.form) return
+  const panneau = e.currentTarget
+  const principaux = [...panneau.querySelectorAll<HTMLButtonElement>('.bouton.principal')].filter((b) => b.closest('.feuille') === panneau && !b.disabled)
+  if (principaux.length === 1) {
+    e.preventDefault()
+    principaux[0].click()
+  }
 }
 
 /** Explication complète d'une règle, avec sa page du manuel. */

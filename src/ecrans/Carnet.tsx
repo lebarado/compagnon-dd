@@ -490,7 +490,9 @@ export function Carnet({ p, dispatch, session }: { p: Personnage; dispatch: Disp
   const nouvelleFiche = (categorie: Note['categorie']) => setOuverte({ id: nouvelId(), categorie, titre: '', texte: '', date: aujourdhui() })
 
   return (
-    <main className="ecran">
+    <main className="ecran en-colonnes">
+      {/* Tablette : la session à gauche, quêtes, fiches et sessions passées à droite. */}
+      <div className="zone-haut">
       <header className="tete">
         <h1>Carnet</h1>
       </header>
@@ -540,7 +542,9 @@ export function Carnet({ p, dispatch, session }: { p: Personnage; dispatch: Disp
           </button>
         </>
       )}
+      </div>
 
+      <div className="zone-cote">
       {p.notes.length > 2 && <input className="champ" type="search" placeholder="Qui était ce marchand ? Chercher…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />}
 
       {cherche ? (
@@ -614,6 +618,7 @@ export function Carnet({ p, dispatch, session }: { p: Personnage; dispatch: Disp
           </details>
         </>
       )}
+      </div>
 
       {ouverte &&
         (ouverte.categorie === 'session' ? (

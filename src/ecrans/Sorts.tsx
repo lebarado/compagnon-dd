@@ -212,6 +212,7 @@ export function Sorts({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Actio
 
       {sorts.length > 0 && <ChoixRangement sorts={sorts} valeur={rangement} onChange={ranger} />}
 
+      <div className="grille-groupes">
       {grouperSorts(sorts, rangement).map((g) => (
         <section className="case" key={g.cle}>
           <header className="case-tete">
@@ -230,6 +231,7 @@ export function Sorts({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Actio
           </ul>
         </section>
       ))}
+      </div>
 
       {ouvert && <FeuilleSort p={p} sort={ouvert} dispatch={dispatch} onFermer={() => setOuvert(null)} />}
       {preparer && <FeuillePreparer p={p} dispatch={dispatch} onFermer={() => setPreparer(false)} />}

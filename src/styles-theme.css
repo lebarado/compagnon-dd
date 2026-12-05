@@ -1,50 +1,96 @@
-/* Thème « taverne et parchemin » : bois sombre, bronze, or. Chargé après les autres feuilles. */
+/*
+ * Identité « carnet d'aventurier » : encre ardoise la nuit (par défaut), papier neutre le jour,
+ * un seul accent cuivre. Chargé après les autres feuilles : toutes les couleurs, rayons et polices sont ici.
+ * Le mode se choisit dans Personnages → Paramètres (`data-theme` sur <html>).
+ */
 
 :root {
-  /* Feuille de personnage : papier crème, traits gris-brun, accents rouges (p. 34-35). */
+  color-scheme: dark;
+  /* Surfaces */
+  --fond: #11151b;
+  --surface: #1a2028;
+  --surface-haute: #232b35;
+  --champ: #141920;
+  --voile: rgba(5, 8, 12, 0.66);
+  /* Traits */
+  --bord: #2e3743;
+  --trait: rgba(148, 163, 184, 0.16);
+  /* Texte (contraste AA sur --surface) */
+  --texte: #e9edf2;
+  --discret: #9ba7b5;
+  --bronze: #9ba7b5;
+  /* Couleurs d'état */
+  --accent: #e3a25c;
+  --sur-accent: #1b1206;
+  --accent-doux: rgba(227, 162, 92, 0.14);
+  --accent-inverse: #a3531a;
+  --dispo: #5ec48d;
+  --dispo-doux: rgba(94, 196, 141, 0.14);
+  --epuise: #6b7686;
+  --alerte: #f07c6b;
+  --alerte-doux: rgba(240, 124, 107, 0.14);
+  --jauge-moyenne: #d9a441;
+  /* Formes */
+  --rayon: 14px;
+  --rayon-petit: 10px;
+  --rayon-pastille: 999px;
+  --ombre: 0 1px 2px rgba(0, 0, 0, 0.28), 0 6px 18px rgba(0, 0, 0, 0.16);
+  --ombre-haute: 0 10px 30px rgba(0, 0, 0, 0.45);
+  /* Polices */
+  --sans: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --titre: 'Bricolage Grotesque Variable', 'Manrope Variable', system-ui, sans-serif;
+  --chiffres: 'Manrope Variable', system-ui, sans-serif;
+  font-family: var(--sans);
+}
+
+:root[data-theme='clair'] {
   color-scheme: light;
-  --fond: #e6dfcd;
-  --surface: #f7f2e6;
-  --surface-haute: #efe7d6;
-  --bord: #8d8373;
-  --trait: rgba(110, 100, 86, 0.45);
-  --bronze: #6f665a;
-  --texte: #27221c;
-  --discret: #6a6155;
-  --accent: #8f2a1b;
-  --dispo: #2e7748;
-  --epuise: #a59c8e;
-  --alerte: #b5301c;
-  --titre: 'Cinzel', Georgia, serif;
-  --sans: 'Segoe UI', Roboto, 'Helvetica Neue', system-ui, sans-serif;
-  --ombre: 0 1px 3px rgba(70, 50, 30, 0.12);
+  --fond: #eceff3;
+  --surface: #ffffff;
+  --surface-haute: #f3f5f8;
+  --champ: #ffffff;
+  --voile: rgba(17, 21, 27, 0.45);
+  --bord: #d3d9e1;
+  --trait: rgba(30, 41, 59, 0.12);
+  --texte: #1a2028;
+  --discret: #566172;
+  --bronze: #566172;
+  --accent: #a3531a;
+  --sur-accent: #ffffff;
+  --accent-doux: rgba(163, 83, 26, 0.1);
+  --accent-inverse: #e3a25c;
+  --dispo: #1d7748;
+  --dispo-doux: rgba(29, 119, 72, 0.1);
+  --epuise: #828c99;
+  --alerte: #c0392b;
+  --alerte-doux: rgba(192, 57, 43, 0.1);
+  --jauge-moyenne: #b7791f;
+  --ombre: 0 1px 2px rgba(17, 24, 39, 0.06), 0 4px 14px rgba(17, 24, 39, 0.06);
+  --ombre-haute: 0 10px 30px rgba(17, 24, 39, 0.18);
 }
 
 html,
 body {
-  background-color: var(--fond);
-  background-image:
-    radial-gradient(ellipse 120% 80% at 50% 0%, rgba(255, 252, 240, 0.7), transparent 70%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-attachment: fixed;
+  background: var(--fond);
+  font-family: var(--sans);
 }
 
-h1,
-h2,
-.etiquette,
+/* Grands chiffres : nets, tabulaires (ils ne bougent pas quand ils changent). */
 .chiffre,
 .pv-actuels,
 .chiffre-moyen,
-.pave-valeur,
-.barre button span,
-.depliant summary {
-  font-family: var(--titre);
+.pave-valeur {
+  font-family: var(--chiffres);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
 
 h1 {
-  font-size: 1.4rem;
+  font-family: var(--titre);
+  font-size: 1.5rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: -0.01em;
   color: var(--texte);
 }
 
@@ -64,7 +110,7 @@ h1 {
   gap: 8px;
 }
 
-/* Cartes : bois sombre bordé de bronze */
+/* Cartes : surface unie, coins arrondis, bordure fine d'une seule épaisseur */
 .tuile,
 .case,
 .bloc,
@@ -73,6 +119,7 @@ h1 {
 .mort {
   background: var(--surface);
   border: 1px solid var(--bord);
+  border-radius: var(--rayon);
   box-shadow: var(--ombre);
 }
 
@@ -82,7 +129,8 @@ h1 {
 
 .liste-choix li.choisi {
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px rgba(143, 42, 27, 0.25), 0 2px 10px rgba(143, 42, 27, 0.12);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--accent-doux);
 }
 
 .tuile {
@@ -101,7 +149,7 @@ h1 {
   width: 92px;
   height: 92px;
   color: var(--accent);
-  opacity: 0.08;
+  opacity: 0.07;
   pointer-events: none;
 }
 
@@ -127,13 +175,21 @@ h1 {
 
 /* Boutons */
 .bouton {
-  background: var(--surface);
+  background: var(--surface-haute);
   border-color: var(--bord);
+  border-radius: var(--rayon-petit);
   box-shadow: none;
+  font-family: var(--sans);
+  font-weight: 600;
+  color: var(--texte);
 }
 
 .bouton:active:not(:disabled) {
   background: var(--bord);
+}
+
+.bouton.rond {
+  border-radius: var(--rayon-pastille);
 }
 
 .bouton.discret {
@@ -155,28 +211,30 @@ h1 {
 .bouton.principal {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fbf6ea;
+  color: var(--sur-accent);
   font-family: var(--sans);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 0.85rem;
-  box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 3px rgba(251, 246, 234, 0.6);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  font-size: 0.95rem;
+  box-shadow: none;
 }
 
 .bouton.principal:disabled {
   background: var(--surface-haute);
   border-color: var(--bord);
+  color: var(--epuise);
   box-shadow: none;
 }
 
 .bouton.rond.degats:not(:disabled) {
-  border-color: rgba(217, 88, 74, 0.6);
+  border-color: transparent;
+  background: var(--alerte-doux);
   color: var(--alerte);
 }
 
 .bouton.rond.soins:not(:disabled) {
-  border-color: rgba(111, 194, 140, 0.6);
+  border-color: transparent;
+  background: var(--dispo-doux);
   color: var(--dispo);
 }
 
@@ -200,11 +258,11 @@ h1 {
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: var(--rayon);
   color: var(--accent);
-  background: var(--surface);
-  border: 1.5px solid var(--bord);
-  box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--trait);
+  background: var(--accent-doux);
+  border: none;
+  box-shadow: none;
 }
 
 .embleme-espece {
@@ -215,9 +273,9 @@ h1 {
   place-items: center;
   width: 46%;
   height: 46%;
-  border-radius: 50%;
-  background: var(--surface-haute);
-  border: 1px solid var(--bronze);
+  border-radius: var(--rayon-pastille);
+  background: var(--surface);
+  border: 1px solid var(--bord);
   color: var(--texte);
 }
 
@@ -246,16 +304,16 @@ h1 {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  border-radius: var(--rayon-petit);
   color: var(--accent);
-  background: var(--surface);
-  border: 1px solid var(--bord);
+  background: var(--accent-doux);
+  border: none;
 }
 
 /* PV */
 .pv {
   padding: 12px 8px;
-  border-radius: 4px;
+  border-radius: var(--rayon);
   border: 1px solid var(--bord);
   background: var(--surface);
   box-shadow: var(--ombre);
@@ -276,7 +334,7 @@ h1 {
 }
 
 .pv-max {
-  font-family: var(--titre);
+  font-family: var(--chiffres);
   font-size: 1.2rem;
   align-self: flex-end;
   margin-bottom: 0.7rem;
@@ -299,8 +357,8 @@ h1 {
   max-width: 200px;
   height: 8px;
   border-radius: 999px;
-  background: #dcd3c0;
-  border: 1px solid var(--bord);
+  background: var(--surface-haute);
+  border: none;
   overflow: hidden;
 }
 
@@ -308,16 +366,16 @@ h1 {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #4f9a68, var(--dispo));
+  background: var(--dispo);
   transition: width 0.25s ease;
 }
 
 .pv-jauge span.blesse {
-  background: linear-gradient(90deg, #b07a2a, var(--accent));
+  background: var(--jauge-moyenne);
 }
 
 .pv-jauge span.critique {
-  background: linear-gradient(90deg, #8d2c22, var(--alerte));
+  background: var(--alerte);
 }
 
 .pv-sous {
@@ -376,7 +434,7 @@ h1 {
 }
 
 .tete-combat .phase strong {
-  font-family: var(--titre);
+  font-family: var(--chiffres);
   font-size: 1.25rem;
   color: var(--accent);
 }
@@ -391,7 +449,7 @@ h1 {
   align-items: center;
   gap: 8px;
   color: var(--texte);
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
 }
 
 .depliant summary {
@@ -406,14 +464,14 @@ h1 {
 }
 
 .bouton-tour {
-  box-shadow: 0 -4px 16px rgba(70, 50, 30, 0.18);
+  box-shadow: var(--ombre-haute);
 }
 
 /* Barre d'onglets */
 .barre {
   background: var(--surface);
   border-top: 1px solid var(--bord);
-  box-shadow: 0 -3px 0 var(--surface), 0 -4px 0 var(--trait), 0 -6px 14px rgba(70, 50, 30, 0.12);
+  box-shadow: none;
 }
 
 .barre button {
@@ -422,8 +480,10 @@ h1 {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  font-size: 0.62rem;
-  letter-spacing: 0.04em;
+  font-family: var(--sans);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
 }
 
 .barre button .icone {
@@ -438,7 +498,10 @@ h1 {
 /* Panneau du bas */
 .feuille {
   background: var(--surface);
-  border-top: 1px solid var(--bord);
+  border: 1px solid var(--bord);
+  border-bottom: none;
+  border-radius: calc(var(--rayon) + 6px) calc(var(--rayon) + 6px) 0 0;
+  box-shadow: var(--ombre-haute);
 }
 
 /* Combat : CA et ressource sur une ligne basse, pour laisser la place aux actions */
@@ -486,7 +549,7 @@ h1 {
 
 .bouton.inspiration[aria-pressed='true'] .icone {
   color: var(--accent);
-  filter: drop-shadow(0 0 6px rgba(143, 42, 27, 0.7));
+  filter: drop-shadow(0 0 6px var(--accent));
 }
 
 .bouton.inspiration[aria-pressed='false'] .icone {
@@ -503,7 +566,7 @@ h1 {
   padding: 6px 8px 6px 14px;
   border-radius: 14px;
   border: 1px solid var(--bronze);
-  background: linear-gradient(90deg, rgba(143, 42, 27, 0.12), transparent), var(--surface);
+  background: linear-gradient(90deg, var(--accent-doux), transparent), var(--surface);
 }
 
 .concentration.jet {
@@ -567,7 +630,7 @@ h1 {
 }
 
 .round {
-  font-family: var(--titre);
+  font-family: var(--chiffres);
   font-size: 0.8rem;
   color: var(--discret);
 }
@@ -590,7 +653,7 @@ h1 {
 .sante.indemne { color: var(--dispo); }
 .sante.blesse { color: var(--accent); }
 .sante.grave { color: var(--alerte); }
-.sante.zero { color: var(--alerte); background: rgba(217, 88, 74, 0.15); }
+.sante.zero { color: var(--alerte); background: var(--alerte-doux); }
 
 /* Règles : sommaire en tuiles, sections titrées */
 .rubriques {
@@ -608,8 +671,8 @@ h1 {
   padding: 14px;
   border-radius: 16px;
   border: 1px solid var(--bord);
-  background: linear-gradient(160deg, rgba(143, 42, 27, 0.1), transparent 60%), var(--surface);
-  box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.06), 0 2px 8px rgba(70, 50, 30, 0.12);
+  background: var(--surface);
+  box-shadow: var(--ombre);
   text-align: left;
 }
 
@@ -649,9 +712,7 @@ h1 {
   align-items: center;
   gap: 6px;
   padding: 6px 4px 0;
-  font-size: 0.85rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.95rem;
   color: var(--accent);
 }
 
@@ -805,7 +866,7 @@ h1 {
 .sante-ennemi.affaibli .jauge-ennemi span:nth-child(3),
 .sante-ennemi.tres-faible .jauge-ennemi span:nth-child(n + 2),
 .sante-ennemi.vaincu .jauge-ennemi span {
-  background: #dcd3c0;
+  background: var(--epuise);
   box-shadow: inset 0 0 0 1px var(--bord);
 }
 
@@ -883,7 +944,7 @@ select.champ {
 
 .caracs-saisie input.champ {
   text-align: center;
-  font-family: var(--titre);
+  font-family: var(--chiffres);
   font-size: 1.4rem;
   font-weight: 700;
   padding: 0 4px;
@@ -891,7 +952,7 @@ select.champ {
 
 .caracs-saisie strong {
   color: var(--accent);
-  font-family: var(--titre);
+  font-family: var(--chiffres);
 }
 
 .ligne-pv-max {
@@ -902,14 +963,14 @@ select.champ {
 
 .ligne-pv-max input.champ {
   max-width: 120px;
-  font-family: var(--titre);
+  font-family: var(--chiffres);
   font-size: 1.3rem;
   font-weight: 700;
 }
 
 .puce.expertise {
   border-color: var(--accent);
-  background: rgba(143, 42, 27, 0.15);
+  background: var(--accent-doux);
 }
 
 /* Création : explications et « ce que tu gagnes » */
@@ -920,7 +981,7 @@ select.champ {
   padding: 12px 14px;
   border-radius: 14px;
   border: 1px solid var(--bronze);
-  background: linear-gradient(180deg, rgba(143, 42, 27, 0.08), transparent), var(--surface);
+  background: var(--surface-haute);
   font-size: 0.9rem;
 }
 
@@ -1010,7 +1071,7 @@ button.gain .page {
 }
 
 .code-session {
-  font-family: var(--titre);
+  font-family: var(--chiffres);
   font-size: 2.6rem;
   font-weight: 700;
   letter-spacing: 0.25em;
@@ -1026,8 +1087,7 @@ button.gain .page {
 }
 
 /* ================================================================
-   Feuille de personnage (manuel p. 34-35) : cadres à double trait,
-   coins biseautés, intitulés en capitales espacées, cercles de maîtrise.
+   Tableau de bord : intitulés discrets, cartes arrondies, aucun ornement imprimé.
    ================================================================ */
 
 .etiquette,
@@ -1040,32 +1100,34 @@ h2,
 
 .etiquette {
   color: var(--discret);
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.78rem;
 }
 
 h2 {
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 0.9rem;
+  font-family: var(--titre);
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .depliant summary {
   justify-content: space-between;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-size: 0.82rem;
+  font-family: var(--titre);
+  font-size: 1rem;
   font-weight: 700;
   color: var(--texte);
 }
 
 .depliant[open] > summary {
-  box-shadow: inset 0 -1px 0 var(--bord);
-  margin: 0 10px;
-  padding: 0 6px;
+  box-shadow: inset 0 -1px 0 var(--trait);
+  margin: 0 12px;
+  padding: 0 4px;
 }
 
-/* Le cadre : un trait fin intérieur, et un biseau à chaque coin */
 .tuile,
 .depliant,
 .case,
@@ -1076,47 +1138,20 @@ h2 {
 .rubrique,
 .explication {
   position: relative;
-  border-radius: 3px;
+  border-radius: var(--rayon);
   border: 1px solid var(--bord);
-}
-
-.tuile::before,
-.depliant::before,
-.case::before,
-.pv::before,
-.bandeau::before,
-.bloc-carac::before,
-.cartouche::before,
-.rubrique::before,
-.explication::before {
-  --l: transparent calc(50% - 0.6px), var(--trait) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.6px);
-  content: '';
-  position: absolute;
-  inset: 3px;
-  z-index: 1;
-  border: 1px solid var(--trait);
-  border-radius: inherit;
-  pointer-events: none;
-  background:
-    linear-gradient(to bottom right, var(--l)) top left / 12px 12px no-repeat,
-    linear-gradient(to bottom left, var(--l)) top right / 12px 12px no-repeat,
-    linear-gradient(to bottom left, var(--l)) bottom left / 12px 12px no-repeat,
-    linear-gradient(to bottom right, var(--l)) bottom right / 12px 12px no-repeat;
-}
-
-.depliant::before {
-  bottom: auto;
-  height: calc(100% - 6px);
 }
 
 .bandeau,
 .caracs {
-  border-radius: 3px;
+  border-radius: var(--rayon);
   gap: 0;
   background: var(--surface);
+  overflow: hidden;
 }
 
-.bandeau > div + div {
+.bandeau > div + div,
+.bandeau > button + button {
   box-shadow: inset 1px 0 0 var(--trait);
 }
 
@@ -1125,13 +1160,15 @@ h2 {
 }
 
 .bandeau.quatre .etiquette {
-  font-size: 0.6rem;
+  font-size: 0.62rem;
   text-align: center;
   white-space: nowrap;
 }
 
 .bandeau strong {
-  font-family: var(--titre);
+  font-family: var(--chiffres);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Cartouche du nom (haut de la fiche) */
@@ -1163,11 +1200,10 @@ h2 {
   display: flex;
   flex-direction: column;
   flex: 1;
-  border-bottom: 1px solid var(--bord);
 }
 
 .cartouche h1 {
-  font-size: 1.35rem;
+  font-size: 1.5rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1183,15 +1219,20 @@ h2 {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 62px;
-  height: 70px;
-  border-radius: 50%;
-  border: 1.5px solid var(--bord);
-  box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--trait);
+  width: 60px;
+  height: 60px;
+  border-radius: var(--rayon);
+  background: var(--accent-doux);
+  color: var(--accent);
+}
+
+.niveau-rond .etiquette {
+  color: var(--accent);
 }
 
 .niveau-rond strong {
-  font-family: var(--titre);
+  font-family: var(--chiffres);
+  font-weight: 800;
   font-size: 1.6rem;
   line-height: 1;
 }
@@ -1205,15 +1246,18 @@ h2 {
 
 .cartouche-champs div {
   display: flex;
-  flex-direction: column;
+  /* Tableau de bord : l'intitulé au-dessus de la valeur, dans une pastille de fond. */
+  flex-direction: column-reverse;
+  justify-content: flex-end;
   min-width: 0;
+  padding: 6px 10px;
+  border-radius: var(--rayon-petit);
+  background: var(--surface-haute);
 }
 
 .cartouche-champs dd {
   margin: 0;
-  padding-bottom: 1px;
-  border-bottom: 1px solid var(--bord);
-  font-weight: 600;
+  font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1228,22 +1272,19 @@ h2 {
 .cartouche .actions-tete .bouton {
   flex-direction: row;
   gap: 6px;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  border: 1px solid var(--trait);
+  font-size: 0.82rem;
+  border: 1px solid var(--bord);
 }
 
-/* Classe d'armure en écu */
 .tuile-ca {
-  border-radius: 6px 6px 50% 50% / 6px 6px 34% 34%;
+  border-radius: var(--rayon);
 }
 
 .tuile .etiquette {
   text-align: center;
 }
 
-/* Caractéristiques : deux colonnes comme sur la feuille */
+/* Caractéristiques : deux colonnes de cartes */
 .grille-caracs {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1262,7 +1303,7 @@ h2 {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  padding: 10px 8px 6px;
+  padding: 10px 10px 6px;
   background: var(--surface);
   box-shadow: var(--ombre);
   color: var(--texte);
@@ -1270,47 +1311,68 @@ h2 {
 
 .titre-carac {
   text-align: center;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+/* Carte de caractéristique : nom à gauche, modificateur et valeur à droite, puis les jets.
+   Carte étroite (téléphone) : le nom passe au-dessus pour rester entier. */
+.bloc-carac:has(> .medaillon) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 6px;
+  container-type: inline-size;
+}
+@container (max-width: 190px) {
+  .bloc-carac:has(> .medaillon) > .titre-carac { grid-column: 1 / -1; }
+  .bloc-carac:has(> .medaillon) > .medaillon { grid-column: 1 / -1; justify-self: start; margin-top: 4px; }
+}
+
+.bloc-carac:has(> .medaillon) > .titre-carac {
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bloc-carac:has(> .medaillon) > .lignes-carac {
+  grid-column: 1 / -1;
+  margin-top: 6px;
 }
 
 .medaillon {
-  position: relative;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  margin: 6px auto 8px;
-  width: 102px;
+  gap: 6px;
+  margin: 0;
+  padding: 2px 2px 2px 8px;
+  min-height: 44px;
+  border: none;
+  border-radius: var(--rayon-petit);
+  background: var(--surface-haute);
+  color: var(--texte);
+  font: inherit;
+  cursor: pointer;
 }
 
 .medaillon strong {
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  border: 1.5px solid var(--bord);
-  box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--trait);
-  font-family: var(--titre);
-  font-size: 1.45rem;
-  background: var(--surface);
-  z-index: 2;
+  font-family: var(--chiffres);
+  font-weight: 800;
+  font-size: 1.55rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 .medaillon .valeur {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  min-width: 46px;
-  padding: 1px 6px 1px 18px;
-  border: 1px solid var(--bord);
-  border-left: none;
-  border-radius: 0 4px 4px 0;
-  font-family: var(--titre);
-  font-size: 0.9rem;
+  min-width: 34px;
+  padding: 3px 6px;
+  border-radius: var(--rayon-pastille);
+  background: var(--surface);
+  font-family: var(--chiffres);
+  font-weight: 700;
+  font-size: 0.85rem;
   text-align: center;
   color: var(--discret);
 }
@@ -1343,7 +1405,6 @@ h2 {
 
 .lignes-carac b {
   min-width: 2.1em;
-  border-bottom: 1px solid var(--trait);
   text-align: center;
   font-variant-numeric: tabular-nums;
   color: var(--texte);
@@ -1358,21 +1419,21 @@ h2 {
 
 .rond {
   flex: none;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  border: 1.3px solid var(--bord);
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  border: 1.5px solid var(--epuise);
 }
 
 .maitrise .rond {
-  background: var(--texte);
-  border-color: var(--texte);
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .expertise .rond {
   background: var(--accent);
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent);
 }
 
 .bloc-maitrise {
@@ -1387,9 +1448,12 @@ h2 {
   min-width: 64px;
   height: 46px;
   padding: 0 10px;
-  border: 1.5px solid var(--bord);
-  border-radius: 4px 4px 20px 20px;
-  font-family: var(--titre);
+  border: none;
+  border-radius: var(--rayon-petit);
+  background: var(--accent-doux);
+  color: var(--accent);
+  font-family: var(--chiffres);
+  font-weight: 800;
   font-size: 1.5rem;
 }
 
@@ -1436,14 +1500,14 @@ h2 {
 textarea.champ,
 input.champ,
 select.champ {
-  background-color: #fffdf6;
+  background-color: var(--champ);
   border-color: var(--bord);
   color: var(--texte);
 }
 
-/* Petits ajustements de couleur sur papier */
+/* Jauge de PV entamée */
 .pv-jauge span.blesse {
-  background: linear-gradient(90deg, #a8741f, #c99234);
+  background: var(--jauge-moyenne);
 }
 
 .pv-actuels,
@@ -1464,12 +1528,11 @@ select.champ {
 }
 
 .barre button span {
-  text-transform: uppercase;
   font-weight: 700;
 }
 
 .voile {
-  background: rgba(50, 38, 24, 0.45);
+  background: var(--voile);
 }
 
 /* Tout se modifie : chaque case se touche ; ✎ = valeur fixée à la main */
@@ -1511,7 +1574,7 @@ button.tuile {
 .lignes-carac li > button:active,
 .ligne-modif > button:active,
 .bandeau > button:active {
-  background: rgba(143, 42, 27, 0.08);
+  background: var(--accent-doux);
 }
 
 .bandeau > button {
@@ -1579,7 +1642,7 @@ button.tuile {
 .champ-valeur {
   width: 100%;
   min-height: 56px;
-  font-family: var(--titre);
+  font-family: var(--chiffres);
   font-size: 1.6rem;
   text-align: center;
 }
@@ -1661,9 +1724,9 @@ button.tuile {
 /* Combat statique */
 .intertitre {
   margin: 14px 2px 2px;
-  font-size: 0.78rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-family: var(--titre);
+  font-size: 0.9rem;
+  font-weight: 700;
   color: var(--discret);
 }
 .depliant.partie-tour summary {
@@ -1778,7 +1841,7 @@ button.tuile {
 /* Sac */
 .ligne-objet .quantite {
   flex: none;
-  font-family: var(--titre);
+  font-family: var(--chiffres);
   font-weight: 700;
   font-size: 1.1rem;
   color: var(--bronze);
@@ -1885,7 +1948,7 @@ textarea.champ {
   align-items: baseline;
   gap: 12px;
   margin: 6px 0;
-  font-family: var(--titre);
+  font-family: var(--chiffres);
 }
 .avant-apres .avant {
   color: var(--discret);
@@ -1907,7 +1970,7 @@ textarea.champ {
 /* ---------- Ancienne feuille (paramètre d'affichage) ---------- */
 .grille-ancienne {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
+  grid-template-columns: 116px minmax(0, 1fr);
   gap: 10px;
   align-items: start;
 }
@@ -1919,82 +1982,111 @@ textarea.champ {
   gap: 10px;
 }
 .score-ancien {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
   align-items: center;
-  gap: 2px;
-  padding: 10px 4px 0;
+  column-gap: 8px;
+  row-gap: 2px;
+  padding: 10px 10px 8px;
   font: inherit;
+  text-align: left;
   cursor: pointer;
-  border-radius: 10px 10px 14px 14px;
+  border-radius: var(--rayon);
 }
 .score-ancien .titre-carac {
-  font-size: 0.62rem;
-  letter-spacing: 0.05em;
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 0.74rem;
 }
 .score-ancien strong {
-  font-family: var(--titre);
-  font-size: 1.7rem;
-  line-height: 1.2;
+  grid-column: 1;
+  grid-row: 2;
+  font-family: var(--chiffres);
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 .score-ancien .valeur-ovale {
-  min-width: 52px;
-  margin-bottom: -10px;
-  padding: 2px 8px;
-  border: 1.5px solid var(--bord);
-  border-radius: 50%;
-  background: var(--surface);
-  font-family: var(--titre);
-  font-size: 0.95rem;
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 30px;
+  padding: 3px 7px;
+  border-radius: var(--rayon-pastille);
+  background: var(--surface-haute);
+  color: var(--discret);
+  font-family: var(--chiffres);
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   text-align: center;
-  position: relative;
-  z-index: 2;
 }
 .colonne-scores {
-  gap: 18px;
-  padding-bottom: 10px;
+  gap: 10px;
 }
 .ligne-ancienne {
   flex-direction: row;
   align-items: center;
   gap: 10px;
   min-height: 48px;
-  padding: 6px 10px;
+  padding: 6px 12px;
   font: inherit;
   cursor: pointer;
   text-align: left;
+  border-radius: var(--rayon);
 }
 .ligne-ancienne .titre-carac {
   text-align: left;
-  font-size: 0.66rem;
+  font-size: 0.8rem;
 }
 .case-ancienne {
   display: grid;
   place-items: center;
   flex: none;
-  width: 34px;
-  height: 34px;
-  border: 1.5px solid var(--bord);
-  border-radius: 4px;
-  font-family: var(--titre);
-  font-size: 1.05rem;
+  min-width: 36px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: var(--rayon-pastille);
+  background: var(--surface-haute);
+  font-family: var(--chiffres);
+  font-size: 0.95rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
   color: var(--accent);
 }
+.ligne-ancienne.active .case-ancienne {
+  background: var(--accent);
+  color: var(--sur-accent);
+}
 .case-ancienne.ronde {
-  width: 42px;
-  border-radius: 50%;
-  color: var(--texte);
+  background: var(--accent-doux);
+  color: var(--accent);
 }
 .liste-ancienne {
-  padding: 8px 8px 6px;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 10px 8px;
+  border-radius: var(--rayon);
 }
 .liste-ancienne .lignes-carac small {
-  font-size: 0.68rem;
-  font-weight: 400;
+  font-size: 0.72rem;
+  font-weight: 500;
   color: var(--discret);
 }
+/* Intitulé remonté en tête de carte (pas de titre en pied comme sur l'imprimé). */
 .titre-bas {
-  margin-top: 4px;
-  padding-top: 4px;
-  border-top: 1px solid var(--trait);
+  order: -1;
+  margin: 0 0 6px;
+  padding: 0 2px;
+  text-align: left;
+  font-family: var(--titre);
+  font-size: 0.95rem;
+  border: 0;
 }
 
 /* ---------- Journal de session ---------- */
@@ -2051,7 +2143,7 @@ textarea.champ {
   cursor: pointer;
 }
 .ligne-entree:active {
-  background: rgba(143, 42, 27, 0.08);
+  background: var(--accent-doux);
 }
 .ligne-entree.importante .corps-entree {
   font-weight: 600;
@@ -2068,7 +2160,7 @@ textarea.champ {
   margin-top: 1px;
   padding: 2px 6px;
   border: 1px solid var(--bord);
-  border-radius: 3px;
+  border-radius: var(--rayon-pastille);
   font-size: 0.62rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -2181,16 +2273,15 @@ textarea.champ {
   border-radius: 12px;
   background: var(--texte);
   color: var(--surface);
-  box-shadow: 0 4px 14px rgba(40, 30, 20, 0.3);
+  box-shadow: var(--ombre-haute);
   font-weight: 600;
 }
 .annulation .bouton {
-  color: #f0c9a8;
+  color: var(--accent-inverse);
   border-color: transparent;
   background: transparent;
   min-height: 48px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 800;
 }
 @media (prefers-reduced-motion: no-preference) {
   .annulation { animation: monter 0.16s ease-out; }
@@ -2220,3 +2311,81 @@ textarea.champ {
 }
 .choix-rangement > .etiquette { grid-column: 1 / -1; }
 .choix-rangement > .puce { padding-left: 4px; padding-right: 4px; justify-content: center; text-align: center; font-size: 0.92rem; min-width: 0; }
+
+/* Panneau ouvert : la page derrière ne bouge plus, le défilement reste dans le panneau. */
+html.panneau-ouvert,
+html.panneau-ouvert body { overflow: hidden; }
+.voile { overscroll-behavior: contain; padding-bottom: var(--clavier, 0px); }
+.feuille { overscroll-behavior: contain; max-height: calc(88dvh - var(--clavier, 0px)); }
+
+/* ---------- Tablette ---------- */
+/* Sur téléphone, les zones n'existent pas (display: contents) : l'ordre et la mise en page restent ceux d'une colonne. */
+.zone-haut,
+.zone-cote,
+.zone-bas,
+.grille-groupes { display: contents; }
+
+@media (min-width: 760px) {
+  .ecran { max-width: 860px; padding-left: 24px; padding-right: 24px; }
+  .ecran.en-colonnes { max-width: 1180px; }
+
+  /* Deux colonnes : en haut à gauche l'essentiel, à droite la colonne de côté, dessous à gauche le reste. */
+  .ecran.en-colonnes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 20px;
+    row-gap: 12px;
+    align-items: start;
+  }
+  .en-colonnes > .zone-haut,
+  .en-colonnes > .zone-cote,
+  .en-colonnes > .zone-bas { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .en-colonnes > .zone-haut { grid-column: 1; grid-row: 1; }
+  .en-colonnes > .zone-bas { grid-column: 1; grid-row: 2; }
+  .en-colonnes > .zone-cote { grid-column: 2; grid-row: 1 / span 2; }
+  /* Combat : les options restent à portée en faisant défiler l'état du personnage. */
+  .en-colonnes > .zone-cote > .intertitre:first-child { margin-top: 0; }
+
+  /* Listes qui ne se déplient pas (groupes de sorts, sac) : sur deux colonnes. */
+  .grille-groupes { display: block; columns: 2; column-gap: 20px; }
+  .grille-groupes > * { break-inside: avoid; margin-bottom: 12px; }
+
+  /* Règles : rubriques sur quatre colonnes. */
+  .rubriques { grid-template-columns: repeat(4, 1fr); }
+
+  /* Panneaux du bas un peu plus larges, barre d'onglets centrée sur un contenu lisible. */
+  .feuille { max-width: 640px; }
+  .annulation { max-width: 560px; }
+}
+
+/* Tablette en paysage : un peu plus d'air entre les colonnes. */
+@media (min-width: 1000px) {
+  .ecran.en-colonnes { column-gap: 28px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+}
+
+/* Choix du thème : deux boutons côte à côte, le choisi en accent. */
+.choix-theme .bouton { flex: 1; }
+.choix-theme .bouton[aria-pressed='true'] {
+  background: var(--accent-doux);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Intitulés de cartes et de rubriques : casse normale, police de titres (pas de capitales espacées de l'imprimé). */
+.case-tete h2,
+.case-ligne h2 {
+  font-family: var(--titre);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--texte);
+}
+.choix-rangement .etiquette,
+.ligne-sort .styles-sort,
+.choix-sort .styles-sort {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ligne-sort .styles-sort { font-weight: 700; }

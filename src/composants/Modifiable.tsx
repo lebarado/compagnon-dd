@@ -32,6 +32,7 @@ export function FeuilleValeur({ c, onFermer }: { c: ConfigValeur; onFermer: () =
         className="champ champ-valeur"
         value={v}
         inputMode={c.type === 'entier' ? 'decimal' : 'text'}
+        enterKeyHint="done"
         autoFocus
         onChange={(e) => setV(e.target.value)}
         onFocus={(e) => e.target.select()}

@@ -159,6 +159,7 @@ export function Sac({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Action>
 
       {p.inventaire.length > 8 && <input className="champ" placeholder="Chercher dans le sac" value={recherche} onChange={(e) => setRecherche(e.target.value)} />}
 
+      <div className="grille-groupes">
       {portes.length > 0 && (
         <section className="case">
           <header className="case-tete">
@@ -185,6 +186,7 @@ export function Sac({ p, dispatch }: { p: Personnage; dispatch: Dispatch<Action>
           {sac.length === 0 && <li className="aide centre">{recherche ? 'Rien ne correspond.' : p.inventaire.length ? 'Tout est équipé.' : 'Sac vide : touche « + Ajouter ».'}</li>}
         </ul>
       </section>
+      </div>
 
       <p className="aide centre">Poids total : {String(poidsTotal(p.inventaire)).replace('.', ',')} kg</p>
 

@@ -472,7 +472,9 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
   )
 
   return (
-    <main className="ecran fiche-perso">
+    <main className="ecran fiche-perso en-colonnes">
+      {/* Tablette : cartouche et chiffres à gauche, caractéristiques à droite, le reste dessous à gauche. */}
+      <div className="zone-haut">
       <header className="cartouche">
         <div className="cartouche-haut">
           <button className="titre-perso" onClick={onPersonnages}>
@@ -595,6 +597,8 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
         </button>
       </section>
 
+      </div>
+      <div className="zone-cote">
       {ancienne ? (
         <section className="grille-ancienne" aria-label="Caractéristiques, jets de sauvegarde et compétences">
           <div className="colonne-scores">
@@ -668,6 +672,8 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
           <div className="colonne-caracs">{(['int', 'sag', 'cha'] as IdCarac[]).map(blocCarac)}</div>
         </section>
       )}
+      </div>
+      <div className="zone-bas">
 
       <details className="depliant" onToggle={(e) => e.currentTarget.open && nv.vu('mains-nues')}>
         <summary>
@@ -821,6 +827,7 @@ export function Perso({ p, dispatch, onPersonnages }: Props) {
       <button className="bouton discret large" onClick={() => setFeuille('fiche')}>
         Modifier la fiche
       </button>
+      </div>
 
       {valeur && <FeuilleValeur c={valeur} onFermer={() => setValeur(null)} />}
       {jsEdite && (

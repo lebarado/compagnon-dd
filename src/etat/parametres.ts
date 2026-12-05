@@ -5,13 +5,15 @@ import { useSyncExternalStore } from 'react'
  * `fiche` : disposition des caractéristiques sur Perso.
  *  - '2024' : feuille du manuel 2024, sauvegarde et compétences sous chaque caractéristique (par défaut) ;
  *  - '2014' : ancienne feuille, caractéristiques en colonne, puis un bloc « Jets de sauvegarde » et un bloc « Compétences ».
+ * `theme` : 'sombre' (par défaut, table à la lumière tamisée) ou 'clair' ; posé en `data-theme` sur <html>.
  */
 export interface Parametres {
   fiche: '2024' | '2014'
+  theme: 'sombre' | 'clair'
 }
 
 const CLE = 'parametres'
-const DEFAUT: Parametres = { fiche: '2024' }
+const DEFAUT: Parametres = { fiche: '2024', theme: 'sombre' }
 const abonnes = new Set<() => void>()
 let cache: Parametres | null = null
 
@@ -19,7 +21,7 @@ export function lireParametres(): Parametres {
   if (cache) return cache
   try {
     const brut = JSON.parse(localStorage.getItem(CLE) ?? '{}') as Partial<Parametres>
-    cache = { fiche: brut.fiche === '2014' ? '2014' : '2024' }
+    cache = { fiche: brut.fiche === '2014' ? '2014' : '2024', theme: brut.theme === 'clair' ? 'clair' : 'sombre' }
   } catch {
     cache = DEFAUT
   }
@@ -29,7 +31,18 @@ export function lireParametres(): Parametres {
 export function changerParametres(p: Partial<Parametres>) {
   cache = { ...lireParametres(), ...p }
   localStorage.setItem(CLE, JSON.stringify(cache))
+  appliquerTheme()
   abonnes.forEach((f) => f())
+}
+
+/** Couleur de la barre du téléphone, accordée au fond de chaque thème. */
+const COULEUR_BARRE = { sombre: '#11151b', clair: '#eceff3' }
+
+export function appliquerTheme() {
+  const { theme } = lireParametres()
+  document.documentElement.dataset.theme = theme
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', COULEUR_BARRE[theme])
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme === 'clair' ? 'light' : 'dark')
 }
 
 export function useParametres(): Parametres {

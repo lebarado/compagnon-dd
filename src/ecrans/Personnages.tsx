@@ -84,6 +84,21 @@ export function Personnages({ personnages, actif, version, onChoisir, onNouveau,
         <p className="aide">Seule la disposition change : valeurs et calculs restent les mêmes. Réglage propre à cet appareil.</p>
       </section>
       <section className="bloc">
+        <span className="etiquette">Paramètres · thème</span>
+        <div className="ligne-boutons choix-theme" role="group" aria-label="Thème">
+          {(
+            [
+              ['sombre', 'Sombre'],
+              ['clair', 'Clair'],
+            ] as const
+          ).map(([id, nom]) => (
+            <button key={id} className={`bouton ${parametres.theme === id ? 'choisi' : ''}`} aria-pressed={parametres.theme === id} onClick={() => changerParametres({ theme: id })}>
+              {nom}
+            </button>
+          ))}
+        </div>
+      </section>
+      <section className="bloc">
         <span className="etiquette">Sauvegarde</span>
         <p className="aide">Les personnages restent sur cet appareil. Exporte un fichier pour les garder à l'abri ou les passer sur un autre appareil.</p>
         <div className="ligne-boutons">

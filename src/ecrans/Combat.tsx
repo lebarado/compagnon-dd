@@ -332,7 +332,9 @@ export function Combat({ p, dispatch }: Props) {
   const actifs = etatsActifs(p)
 
   return (
-    <main className="ecran">
+    <main className="ecran en-colonnes">
+      {/* Tablette : état du personnage et ennemis à gauche, ce que je peux faire à droite. */}
+      <div className="zone-haut">
       <header className="tete-combat">
         <div className="phase">
           <Icone nom="combat" taille={26} className="accent" />
@@ -403,7 +405,9 @@ export function Combat({ p, dispatch }: Props) {
       {k.aTerre && <p className="aide">À terre : se relever coûte la moitié de ta Vitesse (p. 360).</p>}
 
       <Ennemis p={p} dispatch={dispatch} />
+      </div>
 
+      <div className="zone-cote">
       <h2 className="intertitre">Pendant mon tour</h2>
       <Partie titre="Action" icone="action" ouvert>
         {lignes(actions)}
@@ -445,6 +449,7 @@ export function Combat({ p, dispatch }: Props) {
       <button className="bouton discret large" onClick={() => setFeuille('etats')}>
         <Icone nom="etats" taille={20} /> Mes états{p.etats.length ? ` · ${p.etats.length}` : ''}
       </button>
+      </div>
 
       {option && (
         <FeuilleRegle regle={regleOption(p, option)} onFermer={() => setOption(null)}>
